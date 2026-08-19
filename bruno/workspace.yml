@@ -1,0 +1,12 @@
+opencollection: 1.0.0
+info:
+  name: "sysaid"
+  type: workspace
+
+collections:
+  - name: "Authentication"
+    path: "collections/Authentication"
+
+specs:
+
+docs: ''

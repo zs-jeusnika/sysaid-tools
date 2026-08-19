@@ -1,0 +1,31 @@
+info:
+  name: Delete App Key
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/application-keys/{{clientId}}"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete App Key
+
+  Deletes an application key identified by its `clientId`. Once deleted, the key can
+  no longer be used to generate access tokens.
+
+  - Requires a valid `accessToken` (Bearer JWT) — generate one via "Generate Access Token" first.
+  - Uses the `clientId` environment variable by default; override it in the URL or
+    environment if you need to delete a different key than the one currently stored.
+  - Returns `204 No Content` on success, `404` if the key doesn't exist.
+
+  Docs: https://developers.sysaid.com/reference/deleteapplicationkey

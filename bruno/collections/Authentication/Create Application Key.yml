@@ -1,0 +1,55 @@
+info:
+  name: Create Application Key
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/application-keys"
+  headers:
+    - name: x-sysaid-accountid
+      value: "{{accountId}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "userName": "{{userName}}",
+        "password": "{{password}}",
+        "applicationName": "{{applicationName}}",
+        "description": "{{description}}",
+        "tokenLifetime": {{tokenLifetime}}
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.body && res.body.clientId) {
+          bru.setEnvVar("clientId", res.body.clientId);
+        }
+        if (res.body && res.body.clientSecret) {
+          bru.setEnvVar("clientSecret", res.body.clientSecret);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create Application Key
+
+  Creates a Client ID / Client Secret pair used to generate access tokens.
+  Requires your SysAid **account credentials** (not SSO) and administrator permissions.
+
+  - `tokenLifetime` is in seconds (0/omitted = default 24h). Max allowed is 2592000 (30 days).
+  - Only needs to be run once per integration; reuse the resulting `clientId`/`clientSecret`
+    to generate access tokens (see the "Generate Access Token" request) instead of recreating keys,
+    since each organization is limited to 100 application keys.
+  - On success, `clientId` and `clientSecret` are automatically stored into the active environment.
+
+  Docs: https://developers.sysaid.com/docs/authentication-guide
