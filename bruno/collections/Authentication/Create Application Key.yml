@@ -18,7 +18,7 @@ http:
         "userName": "{{userName}}",
         "password": "{{password}}",
         "applicationName": "{{applicationName}}",
-        "description": "{{description}}",
+        "description": "{{applicationDescription}}",
         "tokenLifetime": {{tokenLifetime}}
       }
 
@@ -27,10 +27,10 @@ runtime:
     - type: after-response
       code: |-
         if (res.body && res.body.clientId) {
-          bru.setEnvVar("clientId", res.body.clientId);
+          bru.setGlobalEnvVar("clientId", res.body.clientId);
         }
         if (res.body && res.body.clientSecret) {
-          bru.setEnvVar("clientSecret", res.body.clientSecret);
+          bru.setGlobalEnvVar("clientSecret", res.body.clientSecret);
         }
 
 settings:
@@ -50,6 +50,6 @@ docs: |-
   - Only needs to be run once per integration; reuse the resulting `clientId`/`clientSecret`
     to generate access tokens (see the "Generate Access Token" request) instead of recreating keys,
     since each organization is limited to 100 application keys.
-  - On success, `clientId` and `clientSecret` are automatically stored into the active environment.
+  - On success, `clientId` and `clientSecret` are automatically stored into the active global environment.
 
   Docs: https://developers.sysaid.com/docs/authentication-guide

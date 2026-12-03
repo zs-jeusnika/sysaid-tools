@@ -24,7 +24,7 @@ runtime:
     - type: after-response
       code: |-
         if (res.body && res.body.token) {
-          bru.setEnvVar("accessToken", res.body.token);
+          bru.setGlobalEnvVar("accessToken", res.body.token);
         }
 
 settings:
@@ -41,7 +41,7 @@ docs: |-
   short-lived access token used to authenticate subsequent SysAid API calls.
 
   - Response includes `token`, `tokenType` (Bearer) and `expiresIn` (seconds).
-  - On success, the token is automatically stored into the `accessToken` environment variable.
+  - On success, the token is automatically stored into the `accessToken` global environment variable.
   - Generate a new token anytime; no need to recreate the application key.
 
   Docs: https://developers.sysaid.com/docs/authentication-guide
