@@ -1,0 +1,36 @@
+info:
+  name: Delete a Webhook Subscriber
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/webhooks/subscriber/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the webhook subscriber in SysAid.
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the webhook subscriber in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Webhook Subscriber
+
+  Delete an existing webhook subscriber. This is a soft delete. SysAid marks the webhook subscriber as deleted and keeps its data. SysAid stops sending events to the webhook subscriber.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletewebhooksubscriberbyid

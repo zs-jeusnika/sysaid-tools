@@ -1,0 +1,57 @@
+info:
+  name: Get the Values of a Service Record Field
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/templates/fields/:fieldId/values"
+  params:
+    - name: fieldId
+      value: ""
+      type: path
+      description: The ID of the service record field, as returned by the "id" property of the template fields, or the ID of a custom column when "customColumn" is true.
+    - name: customColumn
+      value: "false"
+      type: query
+      description: Indicates whether "fieldId" is the ID of a custom column instead of a service record field.
+      disabled: true
+    - name: query
+      value: ""
+      type: query
+      description: Return only the values whose value contains this text, ignoring case.
+      disabled: true
+    - name: valueId
+      value: ""
+      type: query
+      description: Return only the value with this ID. Takes precedence over "query".
+      disabled: true
+    - name: srType
+      value: incident
+      type: query
+      description: The service record type whose values are returned, for fields whose values depend on it, such as the status.
+      disabled: true
+    - name: limit
+      value: ""
+      type: query
+      description: The maximum number of values to return.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get the Values of a Service Record Field
+
+  Retrieve the values that a select or multi-select service record field can take, as SysAid offers them in a service record template, for example the urgencies, statuses or groups. Use the "id" of a value to set the field on a service record. A field that has no list of values, such as a text or date field, returns an empty "values" list. When "valueId" is given, only that value is returned and "query" is ignored. Without "limit", Ticket Management returns at most 100 values; use "query" or "valueId" to reach the rest.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/gettemplatefieldvalues

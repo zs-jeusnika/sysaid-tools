@@ -1,0 +1,32 @@
+info:
+  name: Delete a Knowledge Base Article
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/kb-articles/:kbArticleId"
+  params:
+    - name: kbArticleId
+      value: ""
+      type: path
+      description: The unique identifier of the knowledge base article in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Knowledge Base Article
+
+  Permanently delete an existing knowledge base article from your SysAid account. You cannot undo this action. SysAid also deletes the history and the attachments of the article. The user must be an Admin or have the permission to purge knowledge base articles. If this permission applies only to unpublished articles, the user cannot delete a published article.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletekbarticle

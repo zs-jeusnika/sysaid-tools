@@ -1,0 +1,32 @@
+info:
+  name: Delete a CI by ID
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/cis/:ciId"
+  params:
+    - name: ciId
+      value: ""
+      type: path
+      description: The unique identifier of the CI in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a CI by ID
+
+  Permanently delete an existing CI from your SysAid account. You cannot undo this action. SysAid also deletes all relations and links of the CI. You must have the permission to modify the CMDB. If you do not have the permission to delete this CI, the API returns 403.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletecibyid

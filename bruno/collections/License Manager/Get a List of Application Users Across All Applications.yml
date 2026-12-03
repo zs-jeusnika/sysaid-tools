@@ -1,0 +1,61 @@
+info:
+  name: Get a List of Application Users Across All Applications
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/license-manager/application-users"
+  params:
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of items to return per page. The default is 20, and you can have up to 500.
+      disabled: true
+    - name: sortBy
+      value: email
+      type: query
+      description: The field by which results are sorted. The default is "email".
+      disabled: true
+    - name: sortDir
+      value: asc
+      type: query
+      description: The direction in which results are sorted. The default is "asc" (ascending).
+      disabled: true
+    - name: query
+      value: ""
+      type: query
+      description: The text to search for.
+      disabled: true
+    - name: email
+      value: ""
+      type: query
+      description: Filter results by email address. A user Lansweeper knows by name only, with no email, has its Windows `domain\login` (for example `contoso\john.smith`) in place of an email, and a computer with no owner is its own user, `computer:<asset id>` (for example `computer:1042`); this filter takes neither, the `query` search finds both.
+      disabled: true
+    - name: status
+      value: active
+      type: query
+      description: Filter results by the activity status across all applications. An "active" user logged in to at least one application in the last 30 days. An "inactive" user did not log in to any application in the last 30 days.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Application Users Across All Applications
+
+  Retrieve a paginated list of users across all applications in your SysAid account. Each user includes a calculated cross-app activity status and the applications they logged in to. Where the account has the Hidden applications page (rolling out per account), applications hidden by SysAid and Ignored applications are not included, and neither are users seen only on them.
+
+  Docs: https://developers.sysaid.com/reference/getlicensemanagercrossapplicationusers

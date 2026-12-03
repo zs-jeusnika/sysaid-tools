@@ -1,0 +1,36 @@
+info:
+  name: Unlink a CI from a Service Record
+  type: http
+  seq: 25
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/service-records/:recordId/related-items/cis/:ciId"
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: ciId
+      value: ""
+      type: path
+      description: The ID of the CI to unlink.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Unlink a CI from a Service Record
+
+  Delete the relationship between a configuration item (CI) and a service record. This does not delete the CI itself, only the connection between the two. A CI is unlinked whichever relationship it was linked with. Answers 400 when the CI is not linked to the service record, 403 when the caller may not modify the service record, and 404 when the service record or the CI no longer exists.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteservicerecordcirelateditem

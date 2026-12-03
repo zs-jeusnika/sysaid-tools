@@ -1,0 +1,40 @@
+info:
+  name: Delete an Ad Hoc Action Item from a Service Record
+  type: http
+  seq: 10
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/integrations/service-records/:recordId/adhoc-action-items/:actionItemId"
+  headers:
+    - name: x-sysaid-accountid
+      value: "{{accountId}}"
+      description: The unique identifier of your SysAid account.
+    - name: Cookie
+      value: JSESSIONID=; SERVERID=
+      description: Cookie containing both JSESSIONID and SERVERID values (e.g., 'JSESSIONID=abcde12345; SERVERID=bcdef23456')
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: actionItemId
+      value: ""
+      type: path
+      description: The unique identifier of the action item in SysAid.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete an Ad Hoc Action Item from a Service Record
+
+  Delete an ad hoc action item from the workflow of an existing service record. This endpoint uses cookie authentication. Send the JSESSIONID and SERVERID cookies of a signed-in session in one `Cookie` header, for example `Cookie: JSESSIONID=abcde12345; SERVERID=bcdef23456`. Also send your account ID in the `x-sysaid-accountid` header.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteadhocactionitem

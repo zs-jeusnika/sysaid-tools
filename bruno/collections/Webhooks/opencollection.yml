@@ -1,0 +1,17 @@
+opencollection: 1.0.0
+
+info:
+  name: Webhooks
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getwebhooksbyaccountid
+  type: text/markdown
+
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

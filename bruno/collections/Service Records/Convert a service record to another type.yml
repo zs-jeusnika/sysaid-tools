@@ -1,0 +1,46 @@
+info:
+  name: Convert a service record to another type
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/convert"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "srType": "incident"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Convert a service record to another type
+
+  Change the type of a service record (incident, problem, request or change) and apply a template of the new type to it. Without templateId the default template of the target type is used. The template is not checked against the target type, so send a template that belongs to it. Answers the converted service record. Answers 400 when the template does not exist or the target type has no default template, 403 when the caller may not view or modify the service record, when changing the type is disabled in the Help Desk settings, or when the record is locked by another user, and 404 when the service record does not exist.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `srType` (string, required): The type of the service record.
+  - `templateId` (integer): The ID of the template to apply. When omitted, the default template of the target type is used.
+
+  Docs: https://developers.sysaid.com/reference/convertservicerecord

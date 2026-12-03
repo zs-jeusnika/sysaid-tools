@@ -1,0 +1,69 @@
+info:
+  name: Create a Contract
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/license-manager/contracts"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Slack Enterprise Annual",
+        "applicationId": "cm9z8y7x6w5v4u3t2s1r0q9p",
+        "status": "active",
+        "type": "saas",
+        "category": "developer-tools",
+        "startDate": "2025-01-01",
+        "endDate": "2026-01-01",
+        "paymentTerm": "annual",
+        "contractValue": 12000,
+        "currency": "USD",
+        "licensesCount": 50,
+        "autoRenewal": true,
+        "cancellationNotice": 30,
+        "notes": "Renewed with 10% discount",
+        "customFields": {
+          "clx0ccc1d5e6f7g8h9i0j1k2": 42.5,
+          "clx0eee1d5e6f7g8h9i0j1k2": "v_7h2k"
+        }
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Contract
+
+  Create a new contract in your SysAid account.
+
+  ## Body fields
+
+  - `name` (string, required): The display name of the contract.
+  - `applicationId` (string/null, required): The unique identifier of the linked application. Use the [Applications API](https://developers.sysaid.com/reference/searchlicensemanagerapplications) to retrieve application details.
+  - `status` (string, required): The current status of the contract. Allowed values are "active" (currently in effect), "closed" (terminated), "expired" (past its end date; set automatically when the account has automatic expiry turned on), and "pipeline" (planned but not yet active).
+  - `type` (string/null): The type of software deployment for this contract. Allowed values are "saas" (cloud-based software), "on-prem" (on-premises software), "hybrid" (combination of cloud and on-premises), and "other".
+  - `category` (string): The business category of the application. Possible values are "operations", "sales-and-marketing", "developer-tools", "design", "project-management", "customer-success", "human-resources", "it-and-security", "finance", "productivity", "analytics-and-bi" and "other".
+  - `startDate` (string/null): The start date of the contract.
+  - `endDate` (string/null): The end date of the contract.
+  - `paymentTerm` (string/null): The billing frequency for this contract. Allowed values are "annual", "monthly", "multiyear", "quarterly", "one-time", and "free".
+  - `contractValue` (number/null): The total monetary value of the contract in the specified currency.
+  - `currency` (string): The ISO 4217 currency code of the cost fields, for example "USD", "EUR" or "GBP". For the full list, see [Supported currencies](https://documentation.sysaid.com/docs/managing-contracts-with-sysaid#supported-currencies).
+  - `licensesCount` (integer/null): The number of licenses included in this contract.
+  - `autoRenewal` (boolean): The option to renew the contract automatically when it reaches its end date. The default is "false".
+  - `cancellationNotice` (integer/null): The number of days before the end date by which you must cancel the contract to stop the automatic renewal.
+  - `notes` (string/null): Free-text notes or comments about the contract.
+  - `customFields` (object): The custom field values of the contract. Each key is the ID of a custom field (CUID). The type of the value depends on the type of the custom field. A "short-text" or "long-text" field takes a string. A "number" field takes a number. A "date" field takes an ISO 8601 date ("YYYY-MM-DD"). A "list" field takes the ID of the selected option. To keep a field unset, do not include its key. The API does not return a value whose field or list option was deleted.
+
+  Docs: https://developers.sysaid.com/reference/createlicensemanagercontract

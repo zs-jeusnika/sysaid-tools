@@ -1,0 +1,45 @@
+info:
+  name: Search Users
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/users/search?query=john"
+  params:
+    - name: query
+      value: john
+      type: query
+      description: Required. The text to search for. The text is matched against the user name, first name, last name, email address and cell phone number.
+    - name: userType
+      value: agent
+      type: query
+      description: Filter results by user type. When omitted, both agents and end users are searched.
+      disabled: true
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of items to return per page. The default is 20, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Search Users
+
+  Search for users across both agents and end users in a single request. The search text is matched against the user name, first name, last name, email address and cell phone number. By default both agents and end users are searched; use the userType parameter to narrow the search to one of them. Searching agents, or agents and end users together, requires the SysAdmin permission. Searching end users only also allows a users manager. Otherwise, the request is rejected with a 403 error.
+
+  Docs: https://developers.sysaid.com/reference/searchusers

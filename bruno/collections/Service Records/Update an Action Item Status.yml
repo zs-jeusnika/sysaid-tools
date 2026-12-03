@@ -1,0 +1,54 @@
+info:
+  name: Update an Action Item Status
+  type: http
+  seq: 11
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/service-records/:recordId/action-items/:actionItemId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: actionItemId
+      value: ""
+      type: path
+      description: The unique identifier of the action item in SysAid.
+    - name: enforceValidation
+      value: "false"
+      type: query
+      description: The option to validate the status change before SysAid applies it. If the value is "true" and the change is not valid, the API returns 409. For example, you cannot complete an action item that has empty required fields. The default is "false".
+      disabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "status": "completed"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update an Action Item Status
+
+  Update the status of an action item of an existing service record. Only service records of the "change" and "request" types have action items.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `status` (string, required): The new status of the action item. "completed" completes the action item. "reopened" opens a completed action item again. "approved" and "rejected" set the approval of an action item that has an approval field.
+
+  Docs: https://developers.sysaid.com/reference/updateservicerecordactionitemstatus

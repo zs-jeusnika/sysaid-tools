@@ -1,0 +1,46 @@
+info:
+  name: Update a Custom Field
+  type: http
+  seq: 16
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/license-manager/custom-fields/:id"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the custom field (CUID format, 24 characters).
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Vendor Tier"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a Custom Field
+
+  Update the details of an existing contract custom field. Only the fields included in the request body will be updated. The field type cannot be changed. Requires System Admin permissions.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `name` (string): The custom field's new display name. Must be 3 to 64 characters, and unique within the account (case-insensitive).
+  - `values` (array): For "list" fields, the full set of options. This replaces whatever options already exist. To keep an option, include its "id" (change the label to rename it). To add a new option, leave out the id. To remove an option, just leave it off the list. Any existing records using a removed option will show it as empty. Provide 1 to 50 options.
+
+  Docs: https://developers.sysaid.com/reference/updatelicensemanagercustomfield

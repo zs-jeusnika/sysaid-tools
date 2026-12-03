@@ -1,0 +1,61 @@
+info:
+  name: Create a New Service Record
+  type: http
+  seq: 20
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: template
+      value: ""
+      type: query
+      description: The ID of the template to create the service record from. Use the `templateId` body property instead. If the body has a `templateId`, the API uses it and ignores this parameter. The API uses this parameter only for accounts where it is enabled. For those accounts, the value must be one positive integer. For other accounts, the API ignores the parameter and accepts any value.
+      disabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "type": "request",
+        "templateId": 5063,
+        "data": {
+          "title": "New Laptop Provisioning",
+          "description": "Employee onboarding request – please provide a Dell Latitude 5440.",
+          "requestUser": "alice.johnson",
+          "assignee": "john.smith",
+          "assignedGroup": "IT Support",
+          "status": 1,
+          "priority": 2,
+          "urgency": 4,
+          "impact": 4,
+          "primaryCategory": 252,
+          "agreement": 1,
+          "dueDate": "2025-06-06T15:59:00.000Z"
+        }
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New Service Record
+
+  Allows to create a service record with the given properties. When the template has form rules (Dynamic Forms), the values are checked against them: a value sent for a field the rules hide is ignored (not written, no error), a required field left empty or a dropdown option the rules do not allow is refused with 422, and the request is refused with 503 when the rules cannot be checked.
+
+  ## Body fields
+
+  - `templateId` (integer): The unique identifier of the service record template to use. If you do not send it, SysAid uses the default template of the service record type.
+  - `type` (string, required): The type of the service record.
+  - `data` (object, required)
+
+  Docs: https://developers.sysaid.com/reference/createservicerecord

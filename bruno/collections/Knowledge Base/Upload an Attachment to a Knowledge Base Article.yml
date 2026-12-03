@@ -1,0 +1,42 @@
+info:
+  name: Upload an Attachment to a Knowledge Base Article
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/kb-articles/:kbArticleId/attachments"
+  params:
+    - name: kbArticleId
+      value: ""
+      type: path
+      description: The unique identifier of the knowledge base article in SysAid.
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: []
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Upload an Attachment to a Knowledge Base Article
+
+  Upload a file and attach it to an existing knowledge base article. Send a `multipart/form-data` request with one file in the "file" part. The user must have the permission to edit knowledge base articles. If this permission applies only to unpublished articles, the user can attach files only to unpublished articles.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `file` (string, required): The file to attach. The file can have a maximum size of 25 MB. SysAid rejects an empty file and an SVG image. SysAid also rejects a file with an extension that your account does not allow.
+
+  Docs: https://developers.sysaid.com/reference/uploadkbarticleattachment

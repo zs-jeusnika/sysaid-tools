@@ -1,0 +1,42 @@
+info:
+  name: Get a List of Service Record Screen Captures
+  type: http
+  seq: 28
+
+http:
+  method: GET
+  url: "{{baseUrl}}/service-records/:recordId/screen-captures"
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of records to return per page, up to 20.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Service Record Screen Captures
+
+  Retrieve the screen captures attached to a single service record: at most one screenshot (`IMAGE`) and one screen recording (`VIDEO`), as the SysAid agent or the Self-Service Portal captured them. Each item describes the capture (type, file name, extension and, for a screenshot, its size in bytes); the file content itself is not returned. You must have view permission for the service record, the same access required to view it in SysAid.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getservicerecordscreencaptures

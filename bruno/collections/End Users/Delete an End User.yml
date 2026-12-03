@@ -1,0 +1,37 @@
+info:
+  name: Delete an End User
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/end-users/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the End User in SysAid.
+    - name: expand
+      value: ""
+      type: query
+      description: The related entities to include in the response. "groups" adds the groups of the user. "company" adds the company of the user.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete an End User
+
+  Permanently delete an existing End User from your SysAid account. You cannot undo this action.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteenduser

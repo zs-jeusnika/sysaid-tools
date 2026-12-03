@@ -1,0 +1,73 @@
+info:
+  name: Create a Self-Service Portal Theme
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ssp/themes"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Spring theme",
+        "brandColor": "#1E88E5",
+        "brandContrast": "#1E88E5",
+        "pageBackground": "#1E88E5",
+        "headlineColor": "#1E88E5",
+        "textColor": "#1E88E5",
+        "headerBackground": "#1E88E5",
+        "menuText": "#1E88E5",
+        "toolbarBackground": "#1E88E5",
+        "buttonBackground": "#1E88E5",
+        "buttonContent": "#1E88E5",
+        "borderColor": "#1E88E5",
+        "hoverColor": "#1E88E5",
+        "chatbotBackground": "#1E88E5",
+        "chatbotBorder": "#1E88E5",
+        "visibleToEndUser": true,
+        "companies": [
+          3,
+          7
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Self-Service Portal Theme
+
+  Create a Self-Service Portal theme with its colours. The name and the brand colour are required; every other colour is optional and each colour is a "#RRGGBB" hex code. The name is trimmed of surrounding spaces, is 1 to 150 characters, cannot be blank, cannot be "default" in any letter case, and cannot contain emoji or other characters above U+FFFF; otherwise the request fails with a 400 error. The name must be unique among the themes: uniqueness is case-insensitive and ignores surrounding spaces. When "companies" is empty or left out, the theme applies to all companies. The company IDs are not checked: an unknown ID is stored as given and the theme is then visible to no one, and SysAid does not report a failed company write. When "visibleToEndUser" is left out, end users can see the theme. Requires a SysAid administrator (sysadmin) user; any other user receives a 403 error. Returns a 409 error when a theme with the same name already exists.
+
+  ## Body fields
+
+  - `name` (string, required): The name of the theme. It is trimmed of surrounding spaces and cannot be blank, cannot be "default" in any letter case, and cannot contain emoji or other characters above U+FFFF. It must be unique: uniqueness is case-insensitive and ignores surrounding spaces.
+  - `brandColor` (string, required): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `brandContrast` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `pageBackground` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `headlineColor` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `textColor` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `headerBackground` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `menuText` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `toolbarBackground` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `buttonBackground` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `buttonContent` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `borderColor` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `hoverColor` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `chatbotBackground` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `chatbotBorder` (string): A colour as a hex code. SysAid leaves a colour out when it is not set or is not a valid hex code.
+  - `visibleToEndUser` (boolean): Whether end users can see the theme. Defaults to true when left out.
+  - `companies` (array): The IDs of the companies the theme applies to. An empty list, or leaving it out, means the theme applies to all companies. The IDs are not checked: an unknown ID is stored as given and the theme is then visible to no one, and SysAid does not report a failed company write.
+
+  Docs: https://developers.sysaid.com/reference/createssptheme

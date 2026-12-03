@@ -1,0 +1,58 @@
+info:
+  name: Create Multiple Contracts
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/license-manager/contracts/bulk"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "dateFormat": "MM/DD/YYYY",
+        "contracts": [
+          {
+            "name": "Slack Enterprise Annual",
+            "application": "Slack",
+            "status": "active",
+            "type": "saas",
+            "category": "developer-tools",
+            "startDate": "01/15/2026",
+            "endDate": "01/15/2027",
+            "paymentTerm": "annual",
+            "contractValue": 12000,
+            "currency": "USD",
+            "licensesCount": 50,
+            "autoRenewal": true,
+            "cancellationNotice": 30,
+            "owner": "jane@example.com",
+            "notes": "Imported via bulk"
+          }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create Multiple Contracts
+
+  Create up to 1,000 new contracts in your SysAid account in one request. The response gives the IDs of the new contracts in the same order as the request. SysAid creates all the contracts as one unit. If one contract fails, SysAid creates none of the contracts.
+
+  ## Body fields
+
+  - `dateFormat` (string, required): The date format used for all date values (startDate, endDate) in this request. All contracts in a single request must use the same format.
+  - `contracts` (array, required): The contracts to create.
+
+  Docs: https://developers.sysaid.com/reference/createmultiplelicensemanagercontracts

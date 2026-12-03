@@ -1,0 +1,101 @@
+info:
+  name: Update an Email Integration Partially
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/email-integrations/:id"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the email integration in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Support Inbox",
+        "description": "Primary support inbox",
+        "emailAddress": "support@company.com",
+        "defaultOutgoing": false,
+        "outgoingEnabled": true,
+        "outgoingProtocol": "smtp",
+        "outgoingHostName": "smtp.company.com",
+        "outgoingPort": 587,
+        "outgoingEncryption": 3,
+        "outgoingUser": "support@company.com",
+        "outgoingEncoding": "utf-8",
+        "outgoingContentType": "html",
+        "outgoingOauth2SrvProvider": "microsoft",
+        "incomingEnabled": true,
+        "incomingProtocol": "imap",
+        "incomingMailServer": "imap.company.com:993",
+        "incomingEncryption": 1,
+        "incomingUser": "support@company.com",
+        "incomingOauth2SrvProvider": "microsoft",
+        "incomingChangeStatus": 0,
+        "incomingRestrictedStatuses": "5,6"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update an Email Integration Partially
+
+  Update some settings of an email integration. Only the properties sent change; every property left out keeps its stored value, and so do the stored passwords, client secrets and private keys unless a new value is sent. The answer is 200 with the integration read back, in the shape of Get an Email Integration; credentials are never returned. `lastModifiedDate` is set by the gateway at the time of the request. Concurrent updates are not detected - the last write wins, for the whole record. A patch sends back every setting as it read it, so it undoes a change (a password, or `defaultOutgoing` given to another integration) saved by someone else in between. Changing an OAuth 2.0 integration's protocol to a non-OAuth 2.0 one clears its OAuth 2.0 settings in SysAid, and OAuth 2.0 settings patched on an integration that is not OAuth 2.0 are not kept. Setting `defaultOutgoing` true makes this the only default outgoing account; setting it false on the default one leaves none marked, and SysAid then sends from the lowest-id integration with outgoing enabled. While SysAid blocks basic authentication for Microsoft (the `disable-ms-basic-auth` feature flag), an integration whose outgoing host or incoming server is on office365.com, outlook.com or exchange.microsoft.com without OAuth 2.0 is refused with 400, also when the patch does not touch the host. A text value that sanitizing makes longer than SysAid can store is refused with 400 rather than cut. An id SysAid does not hold is answered 404. Requires a SysAid Admin session; SysAid administrators only. A request without a valid session is answered 401, and a signed-in user who is not a SysAid administrator is answered 403. A SysAid failure is answered 500 or 502; when it happens after SysAid stored the change, read the integration before retrying.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `name` (string): The display name of the email integration.
+  - `description` (string): The purpose of the email integration.
+  - `emailAddress` (string): The email address of the integration, the From address of outgoing mail and the monitored address of incoming mail.
+  - `defaultOutgoing` (boolean): Whether this becomes the default outgoing (send-from) email account. When true, every other integration stops being the default.
+  - `outgoingEnabled` (boolean): Whether SysAid sends email through this integration.
+  - `outgoingProtocol` (string): The outgoing mail protocol. Only smtp is supported.
+  - `outgoingHostName` (string): The host name or IPv4 address of the SMTP server, without a port (the port is `outgoingPort`). IPv6 addresses are not supported.
+  - `outgoingPort` (integer): The port of the SMTP server.
+  - `outgoingEncryption` (integer): The encryption of the SMTP connection: 0 none, 1 SSL, 2 TLS, 3 TLS 1.2.
+  - `outgoingUser` (string): The user name for the SMTP server. Sent to SysAid unchanged.
+  - `outgoingPassword` (string): The password for the SMTP server. Write-only; never returned or logged.
+  - `outgoingEncoding` (string): The character encoding of outgoing email.
+  - `outgoingContentType` (string): The content type of outgoing email bodies.
+  - `outgoingOauth2SrvProvider` (string): The OAuth 2.0 provider of the outgoing direction. SysAid signs in with OAuth 2.0 only for an integration whose protocol is OAuth 2.0, which this operation does not set, so the OAuth 2.0 settings are stored but not used until the integration is switched to OAuth 2.0 in SysAid.
+  - `outgoingOauth2TenantId` (string): The Azure AD tenant ID of the outgoing direction, for the microsoft provider.
+  - `outgoingOauth2ClientId` (string): The OAuth 2.0 client (application) ID of the outgoing direction.
+  - `outgoingOauth2ClientSecret` (string): The OAuth 2.0 client secret of the outgoing direction. Write-only; never returned or logged.
+  - `incomingEnabled` (boolean): Whether SysAid checks the mailbox of this integration for incoming email.
+  - `incomingProtocol` (string): The incoming mail protocol.
+  - `incomingMailServer` (string): The host name or IPv4 address of the incoming mail server, with an optional `:port`, for example `imap.company.com:993`. IPv6 addresses are not supported.
+  - `incomingEncryption` (integer): The encryption of the incoming connection: 0 none, 1 SSL, 2 TLS, 3 TLS 1.2.
+  - `incomingUser` (string): The user name for the incoming mail server. Sent to SysAid unchanged.
+  - `incomingPassword` (string): The password for the incoming mail server. Write-only; never returned or logged.
+  - `incomingOauth2SrvProvider` (string): The OAuth 2.0 provider of the incoming direction. SysAid keeps the incoming OAuth 2.0 settings only for an incoming protocol of OAuth 2.0, which this operation does not set, so with `imap` or `pop3` SysAid does not store them.
+  - `incomingOauth2TenantId` (string): The Azure AD tenant ID of the incoming direction, for the microsoft provider.
+  - `incomingOauth2ClientId` (string): The OAuth 2.0 client (application) ID of the incoming direction.
+  - `incomingOauth2ClientSecret` (string): The OAuth 2.0 client secret of the incoming direction. Write-only; never returned or logged.
+  - `incomingSearchSubjectInReverse` (boolean): Whether the service record ID is searched for in the subject from its end towards its start.
+  - `incomingSearchSrIdInBody` (boolean): Whether the service record ID is also searched for in the body of an incoming email.
+  - `incomingChangeStatus` (integer): The ID of the status set on an existing service record when a new email arrives for it; 0 leaves the status unchanged.
+  - `incomingRestrictedStatuses` (string): A comma-separated list of status IDs. Incoming emails for a service record in one of these statuses are ignored.
+  - `incomingIgnoreRegex` (string): A regular expression. Incoming emails whose subject matches it are ignored.
+  - `incomingIgnoreEmailAddresses` (string): A comma-separated list of sender addresses whose incoming emails are ignored.
+  - `incomingAllowEmailAddresses` (string): A comma-separated list of sender addresses; when set, only incoming emails from them are processed.
+  - `incomingForwardIgnored` (string): The address ignored incoming emails are forwarded to.
+  - `incomingSendCopy` (string): The address that receives a copy of every processed incoming email.
+  - `incomingDeleteDuplicate` (boolean): Whether duplicate incoming emails are deleted automatically.
+
+  Docs: https://developers.sysaid.com/reference/patchemailintegration

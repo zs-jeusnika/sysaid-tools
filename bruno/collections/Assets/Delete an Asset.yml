@@ -1,0 +1,32 @@
+info:
+  name: Delete an Asset
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/assets/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the asset in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete an Asset
+
+  Delete an asset from your SysAid account. This action is irreversible.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteasset

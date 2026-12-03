@@ -1,0 +1,57 @@
+info:
+  name: Send a Message from a Service Record
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/message"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "recipientUserIds": [
+          "u123",
+          "g332"
+        ],
+        "ccUserIds": [
+          "u2342",
+          "g5545"
+        ],
+        "subject": "A message sent from Public API",
+        "body": "This is an example of message body"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Send a Message from a Service Record
+
+  Send an email message from an existing service record to End Users, Agents or groups. SysAid sends the message on behalf of the user who calls the API. Each user recipient must have an email address. If another user is editing the service record, the API returns 409.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `recipientUserIds` (array, required): The users and groups to send the message to. Each ID starts with "u" for a user or "g" for a group, followed by the unique identifier in SysAid, for example "u12345" or "g67890".
+  - `ccUserIds` (array): The users and groups to send a copy of the message to. Each ID starts with "u" for a user or "g" for a group, followed by the unique identifier in SysAid, for example "u12345" or "g67890".
+  - `subject` (string, required): The subject of the message. SysAid adds the service record ID before the subject, for example "#123 - ".
+  - `body` (string, required): The text of the message.
+
+  Docs: https://developers.sysaid.com/reference/sendservicerecordmessage

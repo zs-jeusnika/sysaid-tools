@@ -1,0 +1,41 @@
+info:
+  name: Unlink an Asset from a Service Record
+  type: http
+  seq: 23
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/service-records/:recordId/related-items/assets/:assetId"
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: assetId
+      value: ""
+      type: path
+      description: The ID of the asset to unlink.
+    - name: relationship
+      value: "6"
+      type: query
+      description: "How the asset is related to the service record: 2 = causes, 6 = relates to (the default)."
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Unlink an Asset from a Service Record
+
+  Delete the relationship between an asset and a service record. This does not delete the asset itself, only the connection between the two. The relationship is either "causes" (2) or "relates to" (6) and defaults to "relates to"; Ticket Management does not use it to find the link, so an asset is unlinked whichever relationship it was linked with. Answers 400 when the asset is not linked. Unlinking needs permission to edit the service record.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteservicerecordassetrelateditem

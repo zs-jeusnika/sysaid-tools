@@ -1,0 +1,32 @@
+info:
+  name: Delete an Application
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/license-manager/applications/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the application in SysAid (CUID format, 24 characters).
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete an Application
+
+  Delete an existing application. This is a soft delete. SysAid marks the application as deleted and keeps its data.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletelicensemanagerapplication

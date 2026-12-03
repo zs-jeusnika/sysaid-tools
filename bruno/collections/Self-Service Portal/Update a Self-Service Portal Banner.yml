@@ -1,0 +1,55 @@
+info:
+  name: Update a Self-Service Portal Banner
+  type: http
+  seq: 9
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/ssp/banners/:bannerId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: bannerId
+      value: ""
+      type: path
+      description: The unique identifier of the banner in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Spring campaign",
+        "bannerText": "Welcome to the Self-Service Portal",
+        "imageOverlay": "DARK",
+        "bannerHeight": "M",
+        "textColor": "#FFFFFF",
+        "bannerLink": "https://www.example.com"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a Self-Service Portal Banner
+
+  Update the details of an existing Self-Service Portal banner. The API changes only the fields that you include in the request body, at least one. The banner image and its crop settings stay as they are. Requires an Admin user with SysAid Administrator permissions. Concurrent writes are not detected, because the API has no If-Match or ETag, so the last write wins. The name must be unique and cannot be `default`, in any letter case.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `name` (string): The name of the banner. It must be unique and cannot be `default`, in any letter case.
+  - `bannerText` (string): The text shown on the banner.
+  - `imageOverlay` (string): The overlay drawn over the banner image.
+  - `bannerHeight` (string): The height of the banner, small, medium or large.
+  - `textColor` (string): The color of the banner text, as a hexadecimal color code.
+  - `bannerLink` (string): The address the banner links to.
+
+  Docs: https://developers.sysaid.com/reference/updatesspbanner

@@ -1,0 +1,45 @@
+info:
+  name: Validate a Notification Template
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/notification-rules/:id/validate"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the notification rule in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "template": "Request ${RequestId} was updated by ${RequestUser}"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Validate a Notification Template
+
+  Check the Velocity syntax of a subject or body template for a notification rule, without saving or sending anything. The check covers syntax only, so unknown macros are not reported. A template with a syntax error is a valid request and answers 200 with `valid` set to false and the error in `errors`. Requires a SysAid Admin session; SysAid administrators only.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `template` (string, required): The subject or body template to check, with `${TOKEN}` macros as it would be saved in the notification rule.
+
+  Docs: https://developers.sysaid.com/reference/validatenotificationtemplate

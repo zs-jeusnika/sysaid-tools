@@ -1,0 +1,111 @@
+info:
+  name: Get a List of Contracts
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/license-manager/contracts"
+  params:
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of items to return per page. The default is 20, and you can have up to 500.
+      disabled: true
+    - name: query
+      value: ""
+      type: query
+      description: The text to search for.
+      disabled: true
+    - name: sortBy
+      value: dateCreated
+      type: query
+      description: The field by which results are sorted. Allowed standard fields are "name", "status", "type", "category", "startDate", "endDate", "paymentTerm", "contractValue", "currency", "licensesCount", "autoRenewal", "cancellationNotice", "cancellationDeadline", "notes", "dateCreated", and "dateUpdated". To sort by a custom field, use "customFields.{id}", where "{id}" is the custom field's ID. The default is "dateCreated".
+      disabled: true
+    - name: sortDir
+      value: desc
+      type: query
+      description: The direction in which results are sorted. The default is "desc" (descending).
+      disabled: true
+    - name: status
+      value: ""
+      type: query
+      description: Filter results by one or more contract statuses.
+      disabled: true
+    - name: type
+      value: ""
+      type: query
+      description: Filter results by one or more contract types.
+      disabled: true
+    - name: category
+      value: ""
+      type: query
+      description: Filter results by one or more contract categories.
+      disabled: true
+    - name: startDateFrom
+      value: ""
+      type: query
+      description: The earliest start date to include in the results (inclusive).
+      disabled: true
+    - name: startDateTo
+      value: ""
+      type: query
+      description: The latest start date to include in the results (inclusive).
+      disabled: true
+    - name: endDateFrom
+      value: ""
+      type: query
+      description: The earliest end date to include in the results (inclusive).
+      disabled: true
+    - name: endDateTo
+      value: ""
+      type: query
+      description: The latest end date to include in the results (inclusive).
+      disabled: true
+    - name: contractValueFrom
+      value: ""
+      type: query
+      description: The minimum contract value to include in the results (inclusive).
+      disabled: true
+    - name: contractValueTo
+      value: ""
+      type: query
+      description: The maximum contract value to include in the results (inclusive).
+      disabled: true
+    - name: licensesCountFrom
+      value: ""
+      type: query
+      description: The minimum number of licenses to include in the results (inclusive).
+      disabled: true
+    - name: licensesCountTo
+      value: ""
+      type: query
+      description: The maximum number of licenses to include in the results (inclusive).
+      disabled: true
+    - name: expand
+      value: ""
+      type: query
+      description: The related entities to include in the response. If the value is "application", the API returns the linked application in the "application" field.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Contracts
+
+  Retrieve a paginated list of contracts in your SysAid account.
+
+  Docs: https://developers.sysaid.com/reference/getlicensemanagercontracts

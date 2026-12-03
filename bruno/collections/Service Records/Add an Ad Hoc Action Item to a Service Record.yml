@@ -1,0 +1,50 @@
+info:
+  name: Add an Ad Hoc Action Item to a Service Record
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/integrations/service-records/:recordId/adhoc-action-items"
+  headers:
+    - name: x-sysaid-accountid
+      value: "{{accountId}}"
+      description: The unique identifier of your SysAid account.
+    - name: Cookie
+      value: JSESSIONID=; SERVERID=
+      description: Cookie containing both JSESSIONID and SERVERID values (e.g., 'JSESSIONID=abcde12345; SERVERID=bcdef23456')
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "tabOrder": 0,
+        "actionItemId": 0
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Add an Ad Hoc Action Item to a Service Record
+
+  Create a new ad hoc action item and add it to the workflow of an existing service record. This endpoint uses cookie authentication. Send the JSESSIONID and SERVERID cookies of a signed-in session in one `Cookie` header, for example `Cookie: JSESSIONID=abcde12345; SERVERID=bcdef23456`. Also send your account ID in the `x-sysaid-accountid` header.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `tabOrder` (integer, required): The order number of the workflow tab (phase) to add the action item to.
+  - `actionItemId` (integer, required): The unique identifier of an existing action item definition to add.
+
+  Docs: https://developers.sysaid.com/reference/addadhocactionitem

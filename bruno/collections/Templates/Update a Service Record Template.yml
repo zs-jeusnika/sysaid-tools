@@ -1,0 +1,49 @@
+info:
+  name: Update a Service Record Template
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/templates/:templateId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: templateId
+      value: ""
+      type: path
+      description: The unique identifier of the service record template in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Hardware incident",
+        "visibleInSelfServicePortal": true,
+        "visibleToAutomationPanel": false
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a Service Record Template
+
+  Update the name or visibility of an existing service record template. This is a partial update: only the fields included in the request body are changed, and omitted fields are left as they are. The rest of the template is read back from Ticket Management and written back with it, the same as saving the template in the SysAid template editor, so anything Ticket Management does not return to the caller is not kept: for example, custom-column fields of a caller who has no permission to custom columns. Out-of-the-box and deleted templates cannot be updated. There is no ETag or If-Match, so concurrent updates of the same template are not detected and the last update wins; a template deleted while it is being updated may still be updated.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `name` (string): The new name of the service record template. It must contain at least one character that is not whitespace, and must not be the name of another service record template.
+  - `visibleInSelfServicePortal` (boolean): Indicates whether the template is visible in the Self-Service Portal.
+  - `visibleToAutomationPanel` (boolean): Indicates whether automation rules can use the template when they create or modify service records.
+
+  Docs: https://developers.sysaid.com/reference/updatetemplate

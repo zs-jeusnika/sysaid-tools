@@ -1,0 +1,85 @@
+info:
+  name: Create a New End User
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/end-users"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: sendPasswordNotification
+      value: ""
+      type: query
+      description: The option to send a password notification email to the new End User. If the value is "true" and the request body has no initialPassword, SysAid generates a password. SysAid sends the email only if the End User has an email address. The default is "false".
+      disabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "firstName": "John",
+        "lastName": "Doe",
+        "displayName": "John Doe",
+        "userEmail": "johndoe@sysaid.com",
+        "isDisabled": false,
+        "companyId": 342,
+        "departmentId": 342,
+        "locationId": 342,
+        "timezone": "Asia/Jerusalem",
+        "language": "en",
+        "workPhone": 18005551234,
+        "mobile": 18005551234,
+        "managerId": 234,
+        "supervisorLevel": "department",
+        "jobTitle": "Engineering Director",
+        "customColumnsFields": {
+          "cust_col1": "val1",
+          "cust_col21": "val2"
+        },
+        "userName": "johndoe",
+        "initialPassword": null
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New End User
+
+  Create a new End User in your SysAid account. An End User is a user without Agent permissions.
+
+  ## Body fields
+
+  - `firstName` (string, required): The first name of the user. The maximum length is 64 characters.
+  - `lastName` (string): The last name of the user. The maximum length is 64 characters.
+  - `displayName` (string): The user's display name
+  - `userEmail` (string): The user's email address.
+  - `isDisabled` (boolean): The option to block the access of the user to SysAid. A disabled user stays in SysAid but cannot sign in. The default is "false".
+  - `companyId` (number): Unique ID of the company the user works for
+  - `departmentId` (number): The unique identifier of the department of the user.
+  - `locationId` (number): The unique identifier of the location of the user.
+  - `timezone` (string): The time zone of the user. The default is the time zone of your SysAid account.
+  - `language` (string): The language of the user. The default is "en" (English).
+  - `workPhone` (string): User's work phone number/extension
+  - `mobile` (string): The mobile phone number of the user.
+  - `receiveSRNotifications` (boolean): The option to send email notifications to the user when a service record is updated. For an Agent, the default is "true". For an End User, the default is "false".
+  - `enablePortalLogin` (boolean): The option to let the user sign in to the Self-Service Portal.
+  - `managerId` (integer): The unique identifier of the manager of the user. Use the Agents API or the End Users API to retrieve manager details.
+  - `supervisorLevel` (string): The access of the user to Self-Service Portal service records that other users created. "none": the user sees only their own service records. "department": the user also sees the service records of users in the same department. "company": the user also sees the service records of users in the same company. The default is "none".
+  - `jobTitle` (string): The job title of the user.
+  - `customColumnsFields` (object)
+  - `userName` (string, required): The username that the user signs in to SysAid with. You set it when you create the user.
+  - `company` (object)
+  - `groups` (array)
+  - `initialPassword` (string): The password that the user signs in to SysAid with. The password must have at least 8 characters. It must contain at least one uppercase letter, one lowercase letter, and one number or special character. If you do not send a password and sendPasswordNotification is "true", SysAid generates a password.
+
+  Docs: https://developers.sysaid.com/reference/createenduser

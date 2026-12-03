@@ -1,0 +1,106 @@
+info:
+  name: Get a List of Service Record Templates
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}/templates"
+  params:
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of records to return per page, up to 20.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: defaultsFirst
+      value: "false"
+      type: query
+      description: Indicates whether to return default service record templates first in the result list.
+      disabled: true
+    - name: excludeSubTypes
+      value: "false"
+      type: query
+      description: The option to exclude service record templates that SysAid converted from sub-types. The default is "false".
+      disabled: true
+    - name: sortBy
+      value: id
+      type: query
+      description: A service record template field to sort by.
+      disabled: true
+    - name: sortDir
+      value: asc
+      type: query
+      description: Service record templates sorting direction.
+      disabled: true
+    - name: templateName
+      value: ""
+      type: query
+      description: Search service record templates by name.
+      disabled: true
+    - name: srType
+      value: ""
+      type: query
+      description: Search service record templates by service record type.
+      disabled: true
+    - name: createdBy
+      value: ""
+      type: query
+      description: Search service record templates by usernames who created templates.
+      disabled: true
+    - name: updatedBy
+      value: ""
+      type: query
+      description: Search service record templates by usernames who updated templates.
+      disabled: true
+    - name: coreSubType
+      value: ""
+      type: query
+      description: Search service record templates by core sub-type ids.
+      disabled: true
+    - name: coreTemplate
+      value: ""
+      type: query
+      description: Search service record templates by core template ids.
+      disabled: true
+    - name: dateCreatedFrom
+      value: ""
+      type: query
+      description: Search service record templates by date from which template were created.
+      disabled: true
+    - name: dateCreatedTo
+      value: ""
+      type: query
+      description: Search service record templates by date to which template were created.
+      disabled: true
+    - name: dateUpdatedFrom
+      value: ""
+      type: query
+      description: Search service record templates by date from which template were updated.
+      disabled: true
+    - name: dateUpdatedTo
+      value: ""
+      type: query
+      description: Search service record templates by date to which template were updated.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Service Record Templates
+
+  Retrieve a paginated list of service record templates in your SysAid account.
+
+  Docs: https://developers.sysaid.com/reference/searchsrtemplates

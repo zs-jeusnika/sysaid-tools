@@ -1,0 +1,40 @@
+info:
+  name: Get a List of Suggested Knowledge Base Articles
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/kb-articles/suggest?query="
+  params:
+    - name: query
+      value: ""
+      type: query
+      description: Required. The text to search for. The API suggests an article if its title, category, subCategory or thirdLevelCategory contains the text. The match is not case-sensitive. The text must contain at least one character that is not a space.
+    - name: category
+      value: ""
+      type: query
+      description: Filter results by top-level category. The value is the name of the category, as shown in the category field of the article.
+      disabled: true
+    - name: limit
+      value: "10"
+      type: query
+      description: The number of items to return. The default is 10, and you can have up to 50.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Suggested Knowledge Base Articles
+
+  Retrieve a short list of knowledge base articles whose title or category name contains the search text. The newest articles come first. The results include unpublished and expired articles. If the text is the ID of an existing article, the API returns only that article. The API applies the category filter and the limit only to the 50 newest matching articles, so it can return fewer results than the limit.
+
+  Docs: https://developers.sysaid.com/reference/suggestkbarticles

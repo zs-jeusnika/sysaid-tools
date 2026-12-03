@@ -1,0 +1,49 @@
+info:
+  name: Link Knowledge Base Articles to a Service Record
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/related-items/kb-articles"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "kbArticles": [
+          {
+            "id": 0
+          }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Link Knowledge Base Articles to a Service Record
+
+  Link one or more existing knowledge base articles to an existing service record. SysAid always links the articles with the "relates to" relationship type.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `kbArticles` (array, required): The knowledge base articles to link to the service record.
+
+  Docs: https://developers.sysaid.com/reference/addkbarticletoservicerecord

@@ -1,0 +1,46 @@
+info:
+  name: List Email Integrations
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/email-integrations"
+  params:
+    - name: limit
+      value: "100"
+      type: query
+      description: The number of items to display per page. The default is 100, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: sortBy
+      value: id
+      type: query
+      description: The field by which results are sorted. The default is "id".
+      disabled: true
+    - name: sortDir
+      value: asc
+      type: query
+      description: The direction in which results are sorted. The default is "asc" (ascending).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # List Email Integrations
+
+  Retrieve the email integrations of the account, each with the same fields as Get an Email Integration. Passwords, client secrets, private keys and every other credential are write-only and are never returned. SysAid returns the full list in no particular order, so the gateway sorts and pages it itself over the full list; `total` is the number of email integrations before paging. Each request reads the full list from SysAid, which loads every account (one query for the ids plus one per account), so paging does not reduce the cost upstream. Sorting by `name` or `emailAddress` is case-insensitive and accent-sensitive, and integrations without that value come last in both directions; ties are broken by `id`. An `offset` beyond the total answers an empty `data` with `total` unchanged. Rows SysAid could not fully load are left out of `data` and are not counted in `total`, while Get an Email Integration answers 502 for them. SysAid's list read swallows database errors, so an empty or short list can mean SysAid failed to read the accounts rather than that none exist. A response from SysAid that is not a list, or a SysAid failure, is answered 502 or 500. Requires a SysAid Admin session; SysAid administrators only. A request without a valid session is answered 401, and a signed-in user who is not a SysAid administrator is answered 403.
+
+  Docs: https://developers.sysaid.com/reference/listemailintegrations

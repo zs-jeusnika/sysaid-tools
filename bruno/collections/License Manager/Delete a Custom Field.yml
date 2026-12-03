@@ -1,0 +1,32 @@
+info:
+  name: Delete a Custom Field
+  type: http
+  seq: 17
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/license-manager/custom-fields/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the custom field (CUID format, 24 characters).
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Custom Field
+
+  Permanently delete a contract custom field from your SysAid account. This action is irreversible. The field is removed from every contract that used it, and if the field is a list, all of its options are deleted along with it. Requires System Admin permissions.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletelicensemanagercustomfield

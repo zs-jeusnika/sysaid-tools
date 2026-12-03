@@ -1,0 +1,61 @@
+info:
+  name: Get a List of Service Record Activities
+  type: http
+  seq: 26
+
+http:
+  method: GET
+  url: "{{baseUrl}}/activities/sr/search"
+  params:
+    - name: srIds
+      value: ""
+      type: query
+      description: Filter results by one or more service record IDs.
+      disabled: true
+    - name: status
+      value: ""
+      type: query
+      description: Filter results by service record status ID.
+      disabled: true
+    - name: timestampFrom
+      value: ""
+      type: query
+      description: The earliest activity start time to include in the results (inclusive).
+      disabled: true
+    - name: timestampTo
+      value: ""
+      type: query
+      description: The latest activity end time to include in the results (inclusive).
+      disabled: true
+    - name: hasTotalTime
+      value: ""
+      type: query
+      description: Filter results by whether the activity has a positive duration (toTime > fromTime).
+      disabled: true
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of items to return per page. The default is 20, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Service Record Activities
+
+  Retrieve a paginated list of service record activities in your SysAid account. You can use different criteria to filter the list. You must apply at least one filter parameter to run the endpoint.
+
+  Docs: https://developers.sysaid.com/reference/searchservicerecordactivities

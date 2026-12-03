@@ -1,0 +1,36 @@
+info:
+  name: List Notification Macros
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/notification-rules/macros"
+  params:
+    - name: sortBy
+      value: category
+      type: query
+      description: The field by which the macros are sorted.
+      disabled: true
+    - name: sortDir
+      value: asc
+      type: query
+      description: The direction in which results are sorted. The default is "asc" (ascending).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # List Notification Macros
+
+  Retrieve the catalog of template macros that a SysAid administrator can use in the subject or body of a notification rule for service records. A macro is a `${TOKEN}` placeholder that SysAid replaces with a value from the service record when it sends the notification. The catalog is a fixed list and is not paginated. Requires a SysAid Admin session; SysAid administrators only.
+
+  Docs: https://developers.sysaid.com/reference/getnotificationmacros

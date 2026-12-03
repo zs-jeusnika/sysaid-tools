@@ -1,0 +1,47 @@
+info:
+  name: Create a CI Relation for a Specific CI ID
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/cis/:ciId/relations"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: ciId
+      value: ""
+      type: path
+      description: The unique identifier of the CI in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "targetCiId": 1,
+        "relationTypeId": 5
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a CI Relation for a Specific CI ID
+
+  Create a new relation between an existing CI and a target CI. In the new relation, the CI in the path has the "affecting" role. You must have the permission to modify the CMDB. You must also have the permission to view the inventory.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `targetCiId` (integer, required): The unique identifier of the target CI in SysAid. The target CI is the other CI in the relation.
+  - `relationTypeId` (integer, required): The unique identifier of the CI relation type in SysAid. To get the CI relation types, use `GET /cis/relation-types`.
+
+  Docs: https://developers.sysaid.com/reference/createcirelation

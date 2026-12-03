@@ -1,0 +1,60 @@
+info:
+  name: Search Service Record Notes
+  type: http
+  seq: 30
+
+http:
+  method: GET
+  url: "{{baseUrl}}/notes/sr/search?srIds="
+  params:
+    - name: srIds
+      value: ""
+      type: query
+      description: Required. Filter results by one or more service record IDs (between 1 and 100). At least one ID is required.
+    - name: timestampFrom
+      value: ""
+      type: query
+      description: The earliest note creation time to include in the results (inclusive).
+      disabled: true
+    - name: timestampTo
+      value: ""
+      type: query
+      description: The latest note creation time to include in the results (inclusive).
+      disabled: true
+    - name: authorId
+      value: ""
+      type: query
+      description: Filter results by the ID of the user who wrote the note.
+      disabled: true
+    - name: shared
+      value: ""
+      type: query
+      description: Filter results by whether the note is shared with the service record's requester.
+      disabled: true
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of items to return per page. The default is 20, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Search Service Record Notes
+
+  Search for notes across specific service records in your SysAid account and retrieve the results as a paginated list. The srIds filter is required, and you can use additional filters to narrow the results. You must have permission to view every service record included in srIds. If you do not have permission for one or more of the specified service records, the API rejects the request.
+
+  Docs: https://developers.sysaid.com/reference/searchservicerecordnotes

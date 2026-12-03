@@ -1,0 +1,52 @@
+info:
+  name: Get a filter
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/filters/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The filter identifier, as it appears in the list view (for example `status`, `responsibility`, `priority`).
+    - name: entity
+      value: service-record
+      type: query
+      description: The entity whose list view the filter belongs to. Defaults to `service-record`. An entity that has no filters in SysAid is rejected with 400.
+      disabled: true
+    - name: type
+      value: "1"
+      type: query
+      description: Service record type, as a number, that selects the list view to read the filter from.
+      disabled: true
+    - name: offset
+      value: ""
+      type: query
+      description: Number of values to skip. When omitted, the filter's values start from the beginning.
+      disabled: true
+    - name: limit
+      value: ""
+      type: query
+      description: Maximum number of values to return. When omitted, SysAid's own default applies.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a filter
+
+  Returns one list-view filter with its selectable values. Use the filter `id` (for example `status` or `responsibility`) as the key when building a service record search. Values of hierarchical filters, such as categories, carry their children under `subValues`. The "none" value (id `-1`) and values without a caption are left out after SysAid has paginated, so a page may hold fewer than `limit` values. `metadata` is reported by SysAid on every call; its `total` is the number of values SysAid fetched (at most `offset` + `limit`), not the full number of values of the filter.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getfilter

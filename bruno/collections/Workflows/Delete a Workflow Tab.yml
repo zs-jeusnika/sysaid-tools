@@ -1,0 +1,36 @@
+info:
+  name: Delete a Workflow Tab
+  type: http
+  seq: 12
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/workflows/:workflowId/tabs/:tabId"
+  params:
+    - name: workflowId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow in SysAid. It is the ID of the SysAid service record that holds the workflow. For a Change, Problem or Request template, this service record is the template's workflow record. For the templates that SysAid ships, this record has the template's ID. A Change, Problem or Request service record holds its own copy of its template's workflow. The read operations also accept the ID of such a service record. If no workflow exists with this ID, for example for the ID of an Incident, the API returns 404.
+    - name: tabId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow tab in SysAid. GET /workflows/{workflowId} returns the IDs of a workflow's tabs.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Workflow Tab
+
+  Permanently delete an existing workflow tab from your SysAid account. You cannot undo this action. SysAid also deletes the tab's action items, their dependency links and the rules that fill their fields. If a dependency link joins one of the tab's action items to an action item on another tab, the API returns 409. The workflow must be a Change, Problem or Request template. The calling user needs the permission to design workflows.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteworkflowtab

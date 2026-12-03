@@ -1,0 +1,17 @@
+opencollection: 1.0.0
+
+info:
+  name: Workflows
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getworkflow
+  type: text/markdown
+
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

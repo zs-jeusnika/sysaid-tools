@@ -1,0 +1,36 @@
+info:
+  name: Unlink a Knowledge Base Article from a Service Record
+  type: http
+  seq: 12
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/service-records/:recordId/related-items/kb-articles/:kbArticleId"
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: kbArticleId
+      value: ""
+      type: path
+      description: The unique identifier of the knowledge base article in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Unlink a Knowledge Base Article from a Service Record
+
+  Unlink a knowledge base article from an existing service record. SysAid deletes only the link. The knowledge base article stays in SysAid.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteservicerecordknowledgebaserelateditem

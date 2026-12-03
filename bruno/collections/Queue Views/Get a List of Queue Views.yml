@@ -1,0 +1,51 @@
+info:
+  name: Get a List of Queue Views
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/queue-views"
+  params:
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of items to return per page. The default is 20, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: visibility
+      value: PUBLIC
+      type: query
+      description: Filter results by visibility. A "PRIVATE" queue view is visible only to its owner; a "PUBLIC" queue view is shared with one or more groups, with all groups, or, when the caller is a SysAid Admin, every "PUBLIC" queue view in the account. When omitted, queue views of both visibilities are returned.
+      disabled: true
+    - name: sortBy
+      value: id
+      type: query
+      description: The property by which queue views are sorted. The default is "id".
+      disabled: true
+    - name: sortDir
+      value: asc
+      type: query
+      description: The direction in which results are sorted. The default is "asc" (ascending).
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Queue Views
+
+  Retrieve a paginated list of the queue views that the calling user can see in your SysAid account. A queue view is a saved configuration of columns, filters and sort order for the service record queue. Visibility is calculated by SysAid from the caller's session, and includes the caller's own "PRIVATE" queue views, "PUBLIC" queue views shared with a group the caller belongs to or with all groups, every "PUBLIC" queue view when the caller is a SysAid Admin, plus the caller's default queue view. Only service-record queue views are returned; asset queue views are never included. SysAid returns at most approximately 50 queue views for a caller who belongs to groups (its own page size), plus the default queue view, so "total" does not reflect a true total above that count. The createdAt and updatedAt fields are SysAid's own timestamps, server-local, with no timezone, passed through unchanged.
+
+  Docs: https://developers.sysaid.com/reference/listqueueviews

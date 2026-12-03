@@ -1,0 +1,51 @@
+info:
+  name: Add an Activity to a Service Record
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/activity"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "userId": "john.smith",
+        "fromTime": 1717689600000,
+        "toTime": 1717693200000,
+        "description": "Laptop configuration and software installation: Set up Windows 11 Pro, installed Office 365, configured VPN access, and performed system updates. Total time: 1 hour."
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Add an Activity to a Service Record
+
+  Add a new activity to an existing service record. An activity records the time that a user spent on work for the service record, such as troubleshooting, communication or an on-site visit. To learn more about activities, see the [Activities article](https://documentation.sysaid.com/docs/activities). If another user is editing the service record, the API returns 409.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `userId` (string, required): The username of the user who did the activity.
+  - `fromTime` (integer, required): The timestamp of when the activity started, as Unix time in milliseconds.
+  - `toTime` (integer, required): The timestamp of when the activity ended, as Unix time in milliseconds. The value must be later than fromTime.
+  - `description` (string): The description of the activity.
+
+  Docs: https://developers.sysaid.com/reference/addservicerecordactivity

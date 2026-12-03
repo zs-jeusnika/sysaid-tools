@@ -1,0 +1,40 @@
+info:
+  name: Create a New CI Relation Type
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/cis/relation-types"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "relationType": "",
+        "oppositeRelationType": ""
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New CI Relation Type
+
+  Create a new CI relation type in your SysAid account. SysAid saves it as a custom CI relation type. If a CI relation type with the same names exists, the API returns 400. You must have the permission to modify the CMDB.
+
+  ## Body fields
+
+  - `relationType` (string, required): The name of the CI relation type in the direct direction.
+  - `oppositeRelationType` (string, required): The name of the CI relation type in the opposite direction.
+
+  Docs: https://developers.sysaid.com/reference/createcirelationtype

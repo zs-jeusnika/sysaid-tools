@@ -1,0 +1,37 @@
+info:
+  name: Get a Contract by ID
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{baseUrl}}/license-manager/contracts/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the contract in SysAid (CUID format, 24 characters).
+    - name: expand
+      value: ""
+      type: query
+      description: The related entities to include in the response. If the value is "application", the API returns the linked application in the "application" field.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a Contract by ID
+
+  Retrieve information about an existing contract.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getlicensemanagercontractbyid

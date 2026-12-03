@@ -1,0 +1,32 @@
+info:
+  name: Delete a Self-Service Portal Theme
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/ssp/themes/:themeId"
+  params:
+    - name: themeId
+      value: ""
+      type: path
+      description: The unique identifier of the theme in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Self-Service Portal Theme
+
+  Delete a Self-Service Portal theme. The response has no body. A theme that companies, users or the chatbot use can be deleted: they go back to the account's default theme. The account's default theme and the built-in themes cannot be deleted; to delete the default theme, first make another theme the default in the Self-Service Portal settings. Requires a SysAid administrator (sysadmin) user; any other user receives a 403 error. Returns a 404 error when the theme does not exist, and a 409 error when the theme is the account's default theme or a built-in theme.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletessptheme

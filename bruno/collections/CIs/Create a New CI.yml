@@ -1,0 +1,72 @@
+info:
+  name: Create a New CI
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/cis"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "serialNumber": "C02CG123DC79",
+        "primaryCategoryId": 1,
+        "secondaryCategoryId": 5,
+        "thirdLevelCategoryId": 10,
+        "ownerId": 111,
+        "ownerGroupId": 614,
+        "locationId": 5,
+        "companyId": 11,
+        "statusId": 2,
+        "priorityId": 3,
+        "supplierId": 1,
+        "supplyDate": "2025-12-03",
+        "acceptDate": "2025-11-10",
+        "customFields": {
+          "ci_cust_created_at": "2020-12-20"
+        },
+        "ciTypeId": 25,
+        "ciSubtypeId": 53,
+        "name": "DE-WXP-64-QA05"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New CI
+
+  Create a new CI in your SysAid account. You must have the permission to modify the CMDB.
+
+  ## Body fields
+
+  - `serialNumber` (string/null): The serial number of the CI.
+  - `primaryCategoryId` (integer/null): The primary category ID of the CI.
+  - `secondaryCategoryId` (integer/null): The secondary category ID providing further classification.
+  - `thirdLevelCategoryId` (integer/null): The tertiary classification ID of the item.
+  - `ownerId` (integer/null): The unique identifier of the user who owns the CI.
+  - `ownerGroupId` (integer/null): The unique identifier of the group that owns the CI.
+  - `locationId` (integer/null): The identifier of the CI location.
+  - `companyId` (integer/null): The identifier of the company the CI is assigned to.
+  - `statusId` (integer/null): The identifier of the CI's status.
+  - `priorityId` (integer/null): The identifier of the CI's priority level.
+  - `supplierId` (integer/null): The identifier of the CI's supplier.
+  - `supplyDate` (string/null): The date when the CI was supplied.
+  - `acceptDate` (string/null): The date when the CI was accepted from the supplier.
+  - `customFields` (object): The CI custom fields as they are configured in the account.
+  - `ciTypeId` (integer, required): The type identifier for the CI.
+  - `ciSubtypeId` (integer): The sub-type identifier for the CI.
+  - `name` (string, required): The name of the CI.
+
+  Docs: https://developers.sysaid.com/reference/createci
