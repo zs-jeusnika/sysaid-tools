@@ -19,6 +19,9 @@ public static class ServiceRecordFields
         "fields", "query", "offset", "limit", "sort_by", "sort_dir", "expand", "srType", "statusClass",
     };
 
+    /// <summary>Fields SysAid takes on writes as a username (or group name) string, or null to clear; reads return ids.</summary>
+    public static readonly string[] NameFields = ["requestUser", "assignee", "followupUser", "responsibleManager", "assignedGroup"];
+
     /// <summary>Fields of <c>data</c> on create and of the body on update (<c>version</c> is sent separately).</summary>
     public static readonly IReadOnlySet<string> Editable = new HashSet<string>(StringComparer.Ordinal)
     {

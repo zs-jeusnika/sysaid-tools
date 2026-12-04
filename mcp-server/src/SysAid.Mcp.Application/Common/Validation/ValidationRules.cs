@@ -59,4 +59,15 @@ public static class ValidationRules
                 && value.ValueKind == JsonValueKind.String
                 && !string.IsNullOrWhiteSpace(value.GetString()))
             .WithMessage($"'{name}.{field}' is required.");
+
+    /// <summary>
+    /// The listed fields, when sent, must be a JSON string or null.
+    /// </summary>
+    public static IRuleBuilderOptions<T, IReadOnlyDictionary<string, JsonElement>> TextOrNull<T>(
+        this IRuleBuilder<T, IReadOnlyDictionary<string, JsonElement>> rule,
+        string name,
+        IReadOnlyList<string> fields)
+        => rule.Must(values => fields.All(field => !values.TryGetValue(field, out JsonElement value)
+                || value.ValueKind is JsonValueKind.String or JsonValueKind.Null))
+            .WithMessage($"'{name}' fields {string.Join(", ", fields)} take a username (group name for assignedGroup) as text, or null.");
 }

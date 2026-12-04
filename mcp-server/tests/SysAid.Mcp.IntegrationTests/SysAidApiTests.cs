@@ -104,6 +104,48 @@ public sealed class SysAidApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateServiceRecord_RequestUser_ExpectUsernameSent()
+    {
+        _server.Respond("POST", "service-records", 201, """{"id":"43"}""");
+
+        Result<EntityDto> result = await Mediator.Send(new CreateServiceRecordCommand
+        {
+            Type = "incident",
+            Data = new Dictionary<string, JsonElement>
+            {
+                ["title"] = JsonSerializer.SerializeToElement("Printer down"),
+                ["requestUser"] = JsonSerializer.SerializeToElement("jdoe"),
+            },
+        });
+
+        Assert.True(result.IsSuccess);
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(_server.RequestsTo("POST", "service-records")).Body);
+        Assert.Equal("incident", body.RootElement.GetProperty("type").GetString());
+        Assert.Equal("jdoe", body.RootElement.GetProperty("data").GetProperty("requestUser").GetString());
+    }
+
+    [Fact]
+    public async Task UpdateServiceRecord_AssigneeUsernameAndClearedGroup_ExpectStringAndNullSent()
+    {
+        _server.Respond("PATCH", "service-records/42", 200, """{"id":"42"}""");
+
+        await Mediator.Send(new UpdateServiceRecordCommand
+        {
+            Id = 42,
+            Version = 2,
+            Fields = new Dictionary<string, JsonElement>
+            {
+                ["assignee"] = JsonSerializer.SerializeToElement("asmith"),
+                ["assignedGroup"] = JsonSerializer.SerializeToElement<string?>(null),
+            },
+        });
+
+        using JsonDocument body = JsonDocument.Parse(Assert.Single(_server.RequestsTo("PATCH", "service-records/42")).Body);
+        Assert.Equal("asmith", body.RootElement.GetProperty("assignee").GetString());
+        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("assignedGroup").ValueKind);
+    }
+
+    [Fact]
     public async Task GetUser_TokenRejectedOnce_ExpectRefreshAndRetry()
     {
         _server.Respond("GET", "agents/5", 401, """{"statusCode":401,"message":"Token expired"}""")

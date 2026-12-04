@@ -49,6 +49,18 @@ public sealed class ValidatorTests
     }
 
     [Theory]
+    [InlineData("\"jdoe\"", true)]
+    [InlineData("null", true)]
+    [InlineData("12", false)]
+    public void UpdateServiceRecord_Assignee_ExpectUsernameOrNull(string assigneeJson, bool valid)
+    {
+        var fields = new Dictionary<string, JsonElement> { ["assignee"] = JsonDocument.Parse(assigneeJson).RootElement.Clone() };
+        var command = new UpdateServiceRecordCommand { Id = 1, Version = 1, Fields = fields };
+
+        Assert.Equal(valid, new UpdateServiceRecordCommandValidator().Validate(command).IsValid);
+    }
+
+    [Theory]
     [InlineData("incident", true)]
     [InlineData("task", false)]
     public void CreateServiceRecord_Type_ExpectKnownTypes(string type, bool valid)

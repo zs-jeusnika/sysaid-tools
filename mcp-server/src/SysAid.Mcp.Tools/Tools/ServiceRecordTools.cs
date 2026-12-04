@@ -12,6 +12,10 @@ namespace SysAid.Mcp.Tools.Tools;
 [McpServerToolType]
 public sealed class ServiceRecordTools
 {
+    private const string UserFieldsNote =
+        "requestUser, assignee, followupUser and responsibleManager take a username and assignedGroup a group name (text, or null to clear), " +
+        "although reads return their ids. Status, priority, urgency and similar list fields take value ids; categories take ids or names.";
+
     private readonly IMediator _mediator;
 
     public ServiceRecordTools(IMediator mediator)
@@ -64,10 +68,10 @@ public sealed class ServiceRecordTools
     }
 
     [McpServerTool(Name = "create_service_record", Destructive = false, OpenWorld = true)]
-    [Description("Create a SysAid service record. Values of list fields (status, priority, assignee, category...) are SysAid ids.")]
+    [Description("Create a SysAid service record. " + UserFieldsNote)]
     public async Task<CallToolResult> CreateServiceRecord(
         [Description("incident, request, problem or change.")] string type,
-        [Description("Field values, e.g. {\"title\":\"Printer down\",\"description\":\"...\",\"requestUser\":12}.")] Dictionary<string, JsonElement> data,
+        [Description("Field values, e.g. {\"title\":\"Printer down\",\"description\":\"...\",\"requestUser\":\"jdoe\"}.")] Dictionary<string, JsonElement> data,
         [Description("Template id; SysAid's default template when omitted.")] int? templateId = null,
         CancellationToken cancellationToken = default)
     {
@@ -76,11 +80,11 @@ public sealed class ServiceRecordTools
     }
 
     [McpServerTool(Name = "update_service_record", Destructive = true, Idempotent = true, OpenWorld = true)]
-    [Description("Change fields of a SysAid service record. Send the version from the last read; on a conflict read the record again.")]
+    [Description("Change fields of a SysAid service record. Send the version from the last read; on a conflict read the record again. " + UserFieldsNote)]
     public async Task<CallToolResult> UpdateServiceRecord(
         [Description("Service record id.")] long id,
         [Description("The record's version from the last read.")] int version,
-        [Description("Fields to change, e.g. {\"status\":3,\"assignee\":5}.")] Dictionary<string, JsonElement> fields,
+        [Description("Fields to change, e.g. {\"status\":3,\"assignee\":\"jdoe\"}.")] Dictionary<string, JsonElement> fields,
         CancellationToken cancellationToken = default)
     {
         var request = new UpdateServiceRecordCommand { Id = id, Version = version, Fields = fields };
