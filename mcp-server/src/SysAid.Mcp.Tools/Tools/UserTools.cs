@@ -21,8 +21,9 @@ public sealed class UserTools
     private const string Expand = "Related data to include: groups, company.";
 
     private const string CreateFields =
-        "User fields; userName and firstName are required. Also: lastName, displayName, userEmail, isDisabled, companyId, departmentId, " +
-        "locationId, timezone, language, workPhone, mobile, receiveSRNotifications, enablePortalLogin, managerId, supervisorLevel, jobTitle, customColumnsFields.";
+        "User fields; userName and firstName are required. Text: userName, firstName (max 64), lastName (max 64), displayName, userEmail, timezone, " +
+        "language, workPhone, mobile, jobTitle. true/false: isDisabled, receiveSRNotifications, enablePortalLogin. Ids: companyId, departmentId, " +
+        "locationId (or null), managerId. supervisorLevel: none, department or company. customColumnsFields: object.";
 
     private const string UpdateFields = "Fields to change; same names as on create, except userName.";
 

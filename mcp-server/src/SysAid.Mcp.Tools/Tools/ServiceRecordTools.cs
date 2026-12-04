@@ -13,8 +13,9 @@ namespace SysAid.Mcp.Tools.Tools;
 public sealed class ServiceRecordTools
 {
     private const string UserFieldsNote =
-        "requestUser, assignee, followupUser and responsibleManager take a username and assignedGroup a group name (text, or null to clear), " +
-        "although reads return their ids. Status, priority, urgency and similar list fields take value ids; categories take ids or names.";
+        "Write values differ from reads: requestUser, assignee, followupUser and responsibleManager take a username and assignedGroup a group name; " +
+        "primaryCategory, secondaryCategory, thirdLevelCategory, status, priority, urgency, impact and other list fields take integer ids " +
+        "(get_categories lists category ids); dates are ISO 8601 date-times. null clears a field; title cannot be null.";
 
     private readonly IMediator _mediator;
 

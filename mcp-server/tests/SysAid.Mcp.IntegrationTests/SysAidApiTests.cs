@@ -104,7 +104,7 @@ public sealed class SysAidApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task CreateServiceRecord_RequestUser_ExpectUsernameSent()
+    public async Task CreateServiceRecord_RequestUserAndCategory_ExpectUsernameAndIdSent()
     {
         _server.Respond("POST", "service-records", 201, """{"id":"43"}""");
 
@@ -115,6 +115,7 @@ public sealed class SysAidApiTests : IAsyncLifetime
             {
                 ["title"] = JsonSerializer.SerializeToElement("Printer down"),
                 ["requestUser"] = JsonSerializer.SerializeToElement("jdoe"),
+                ["primaryCategory"] = JsonSerializer.SerializeToElement(12),
             },
         });
 
@@ -122,6 +123,21 @@ public sealed class SysAidApiTests : IAsyncLifetime
         using JsonDocument body = JsonDocument.Parse(Assert.Single(_server.RequestsTo("POST", "service-records")).Body);
         Assert.Equal("incident", body.RootElement.GetProperty("type").GetString());
         Assert.Equal("jdoe", body.RootElement.GetProperty("data").GetProperty("requestUser").GetString());
+        Assert.Equal(12, body.RootElement.GetProperty("data").GetProperty("primaryCategory").GetInt32());
+    }
+
+    [Fact]
+    public async Task CreateServiceRecord_CategoryName_ExpectValidationFailedAndNothingSent()
+    {
+        Result<EntityDto> result = await Mediator.Send(new CreateServiceRecordCommand
+        {
+            Type = "incident",
+            Data = new Dictionary<string, JsonElement> { ["primaryCategory"] = JsonSerializer.SerializeToElement("Hardware") },
+        });
+
+        Assert.Equal(ErrorResponseCodes.ValidationFailed, result.Error?.Code);
+        Assert.Contains("primaryCategory", result.Error?.Message, StringComparison.Ordinal);
+        Assert.Empty(_server.RequestsTo("POST", "service-records"));
     }
 
     [Fact]

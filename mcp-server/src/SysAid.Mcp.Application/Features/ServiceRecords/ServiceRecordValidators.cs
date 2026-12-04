@@ -41,8 +41,7 @@ public sealed class CreateServiceRecordCommandValidator : AbstractValidator<Crea
         RuleFor(x => x.Type).NotEmpty().WithMessage("'type' is required.")
             .Must(type => ServiceRecordFields.Types.Contains(type)).WithMessage($"'type' must be one of: {string.Join(", ", ServiceRecordFields.Types)}.");
         RuleFor(x => x.TemplateId).GreaterThan(0).When(x => x.TemplateId is not null).WithMessage("'templateId' must be a positive number.");
-        RuleFor(x => x.Data).OnlyFields("data", ServiceRecordFields.Editable)
-            .TextOrNull("data", ServiceRecordFields.NameFields);
+        RuleFor(x => x.Data).MatchFields("data", ServiceRecordFields.Editable);
     }
 }
 
@@ -52,9 +51,8 @@ public sealed class UpdateServiceRecordCommandValidator : AbstractValidator<Upda
     {
         RuleFor(x => x.Id).ValidId();
         RuleFor(x => x.Version).ValidVersion();
-        RuleFor(x => x.Fields).NotEmpty().WithMessage("'fields' must contain at least one field to change.")
-            .OnlyFields("fields", ServiceRecordFields.Editable)
-            .TextOrNull("fields", ServiceRecordFields.NameFields);
+        RuleFor(x => x.Fields).NotEmpty().WithMessage("'fields' must contain at least one field to change.");
+        RuleFor(x => x.Fields).MatchFields("fields", ServiceRecordFields.Editable);
     }
 }
 

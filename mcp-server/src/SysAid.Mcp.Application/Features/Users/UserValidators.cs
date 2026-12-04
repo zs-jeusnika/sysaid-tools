@@ -43,8 +43,8 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
     public CreateUserCommandValidator()
     {
         RuleFor(x => x.Kind).IsInEnum();
+        RuleFor(x => x.Fields).MatchFields("fields", UserFields.Creatable);
         RuleFor(x => x.Fields)
-            .OnlyFields("fields", UserFields.Creatable)
             .RequiresText("fields", "userName")
             .RequiresText("fields", "firstName");
     }
@@ -57,7 +57,7 @@ public sealed class UpdateUserCommandValidator : AbstractValidator<UpdateUserCom
         RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.Id).ValidId();
         RuleFor(x => x.Version).ValidVersion();
-        RuleFor(x => x.Fields).NotEmpty().WithMessage("'fields' must contain at least one field to change.")
-            .OnlyFields("fields", UserFields.Editable);
+        RuleFor(x => x.Fields).NotEmpty().WithMessage("'fields' must contain at least one field to change.");
+        RuleFor(x => x.Fields).MatchFields("fields", UserFields.Editable);
     }
 }

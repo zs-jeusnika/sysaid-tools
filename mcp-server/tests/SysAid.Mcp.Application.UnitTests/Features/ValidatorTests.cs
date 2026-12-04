@@ -49,15 +49,58 @@ public sealed class ValidatorTests
     }
 
     [Theory]
-    [InlineData("\"jdoe\"", true)]
-    [InlineData("null", true)]
-    [InlineData("12", false)]
-    public void UpdateServiceRecord_Assignee_ExpectUsernameOrNull(string assigneeJson, bool valid)
+    [InlineData("assignee", "\"jdoe\"", true)]
+    [InlineData("assignee", "null", true)]
+    [InlineData("assignee", "12", false)]
+    [InlineData("assignedGroup", "\"Support\"", true)]
+    [InlineData("primaryCategory", "12", true)]
+    [InlineData("primaryCategory", "null", true)]
+    [InlineData("primaryCategory", "\"Hardware\"", false)]
+    [InlineData("thirdLevelCategory", "\"Mouse\"", false)]
+    [InlineData("status", "\"Open\"", false)]
+    [InlineData("status", "1.5", false)]
+    [InlineData("dueDate", "\"2026-12-31T10:00:00Z\"", true)]
+    [InlineData("dueDate", "\"next week\"", false)]
+    [InlineData("title", "null", false)]
+    [InlineData("customColumnsFields", "{\"c1\":1}", true)]
+    [InlineData("customColumnsFields", "\"c1\"", false)]
+    public void UpdateServiceRecord_FieldValue_ExpectReferenceType(string field, string valueJson, bool valid)
     {
-        var fields = new Dictionary<string, JsonElement> { ["assignee"] = JsonDocument.Parse(assigneeJson).RootElement.Clone() };
-        var command = new UpdateServiceRecordCommand { Id = 1, Version = 1, Fields = fields };
+        var command = new UpdateServiceRecordCommand { Id = 1, Version = 1, Fields = Json((field, valueJson)) };
 
         Assert.Equal(valid, new UpdateServiceRecordCommandValidator().Validate(command).IsValid);
+    }
+
+    [Theory]
+    [InlineData("supervisorLevel", "\"department\"", true)]
+    [InlineData("supervisorLevel", "\"manager\"", false)]
+    [InlineData("companyId", "3", true)]
+    [InlineData("companyId", "\"Acme\"", false)]
+    [InlineData("isDisabled", "\"yes\"", false)]
+    [InlineData("managerId", "null", false)]
+    [InlineData("lastName", "\"0123456789012345678901234567890123456789012345678901234567890123\"", true)]
+    [InlineData("lastName", "\"01234567890123456789012345678901234567890123456789012345678901234\"", false)]
+    public void UpdateUser_FieldValue_ExpectReferenceType(string field, string valueJson, bool valid)
+    {
+        var command = new UpdateUserCommand { Kind = UserKind.EndUser, Id = 1, Version = 1, Fields = Json((field, valueJson)) };
+
+        Assert.Equal(valid, new UpdateUserCommandValidator().Validate(command).IsValid);
+    }
+
+    [Fact]
+    public void CreateCategory_SrTypeInOtherCase_ExpectInvalid()
+    {
+        var command = new CreateCategoryCommand { Name = "Hardware", SrTypes = ["Incident"] };
+
+        Assert.False(new CreateCategoryCommandValidator().Validate(command).IsValid);
+    }
+
+    [Fact]
+    public void CreateKbArticle_KeywordsLongerThan255Together_ExpectInvalid()
+    {
+        var command = new CreateKbArticleCommand { Title = "T", Answer = "A", Keywords = [new string('k', 200), new string('k', 55)] };
+
+        Assert.False(new CreateKbArticleCommandValidator().Validate(command).IsValid);
     }
 
     [Theory]
@@ -104,6 +147,9 @@ public sealed class ValidatorTests
 
         Assert.False(new CreateKbArticleCommandValidator().Validate(command).IsValid);
     }
+
+    private static Dictionary<string, JsonElement> Json(params (string Name, string ValueJson)[] fields)
+        => fields.ToDictionary(field => field.Name, field => JsonDocument.Parse(field.ValueJson).RootElement.Clone());
 
     private static Dictionary<string, JsonElement> Fields(params (string Name, string Value)[] fields)
         => fields.ToDictionary(field => field.Name, field => JsonSerializer.SerializeToElement(field.Value));
