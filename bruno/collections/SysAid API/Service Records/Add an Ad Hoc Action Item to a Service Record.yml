@@ -11,7 +11,7 @@ http:
       value: "{{accountId}}"
       description: The unique identifier of your SysAid account.
     - name: Cookie
-      value: JSESSIONID=; SERVERID=
+      value: "{{sessionCookie}}"
       description: Cookie containing both JSESSIONID and SERVERID values (e.g., 'JSESSIONID=abcde12345; SERVERID=bcdef23456')
     - name: Content-Type
       value: application/json
@@ -39,6 +39,8 @@ docs: |-
   # Add an Ad Hoc Action Item to a Service Record
 
   Create a new ad hoc action item and add it to the workflow of an existing service record. This endpoint uses cookie authentication. Send the JSESSIONID and SERVERID cookies of a signed-in session in one `Cookie` header, for example `Cookie: JSESSIONID=abcde12345; SERVERID=bcdef23456`. Also send your account ID in the `x-sysaid-accountid` header.
+
+  Set the `sessionCookie` secret in your environment to `JSESSIONID=...; SERVERID=...` of a signed-in session.
 
   Fill in the path parameters on the Params tab.
 

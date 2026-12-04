@@ -20,3 +20,5 @@ variables:
     name: clientSecret
   - secret: true
     name: accessToken
+  - secret: true
+    name: sessionCookie
