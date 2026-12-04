@@ -22,8 +22,8 @@ public sealed partial class SysAidAccessTokenProvider : ISysAidAccessTokenProvid
     private readonly ILogger<SysAidAccessTokenProvider> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    private string? _token;
-    private DateTimeOffset _refreshAt;
+    // One immutable snapshot, so a reader never pairs a token with another token's expiry.
+    private volatile CachedToken? _cached;
 
     public SysAidAccessTokenProvider(
         IHttpClientFactory httpClientFactory,
@@ -59,8 +59,8 @@ public sealed partial class SysAidAccessTokenProvider : ISysAidAccessTokenProvid
 
             AccessTokenResponse response = await RequestTokenAsync(cancellationToken).ConfigureAwait(false);
             TimeSpan lifetime = TimeSpan.FromSeconds(Math.Max(response.ExpiresIn, 0));
-            _refreshAt = _timeProvider.GetUtcNow() + (lifetime > ExpirySkew * 2 ? lifetime - ExpirySkew : lifetime / 2);
-            _token = response.Token;
+            DateTimeOffset refreshAt = _timeProvider.GetUtcNow() + (lifetime > ExpirySkew * 2 ? lifetime - ExpirySkew : lifetime / 2);
+            _cached = new CachedToken(response.Token!, refreshAt);
             LogTokenIssued(response.ExpiresIn);
             return response.Token!;
         }
@@ -75,9 +75,9 @@ public sealed partial class SysAidAccessTokenProvider : ISysAidAccessTokenProvid
         _lock.Wait();
         try
         {
-            if (_token == rejectedToken)
+            if (_cached?.Token == rejectedToken)
             {
-                _token = null;
+                _cached = null;
             }
         }
         finally
@@ -90,8 +90,9 @@ public sealed partial class SysAidAccessTokenProvider : ISysAidAccessTokenProvid
 
     private bool TryGetCachedToken([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? token)
     {
-        token = _token;
-        return token is not null && _timeProvider.GetUtcNow() < _refreshAt;
+        CachedToken? cached = _cached;
+        token = cached?.Token;
+        return cached is not null && _timeProvider.GetUtcNow() < cached.RefreshAt;
     }
 
     private async Task<AccessTokenResponse> RequestTokenAsync(CancellationToken cancellationToken)
@@ -154,6 +155,8 @@ public sealed partial class SysAidAccessTokenProvider : ISysAidAccessTokenProvid
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "SysAid rejected the API credentials with status {StatusCode}.")]
     private partial void LogTokenRejected(int statusCode);
+
+    private sealed record CachedToken(string Token, DateTimeOffset RefreshAt);
 
     private sealed record AccessTokenResponse(string? Token, string? TokenType, int ExpiresIn);
 }
