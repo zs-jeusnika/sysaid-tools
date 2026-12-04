@@ -2,27 +2,20 @@ name: Test.example
 variables:
   - name: accountId
     value: ""
-    description: ""
   - name: baseUrl
     value: https://{{accountId}}.sysaidit.com/connect/v1
-    description: ""
   - name: userName
     value: ""
-    description: ""
   - name: applicationName
     value: Bruno Integration
-    description: ""
   - name: applicationDescription
     value: API integration created via Bruno
-    description: ""
   - name: tokenLifetime
-    value: "0"
-    description: ""
-  - name: clientId
-    value: ""
-    description: ""
+    value: "86400"
   - secret: true
     name: password
+  - secret: true
+    name: clientId
   - secret: true
     name: clientSecret
   - secret: true
