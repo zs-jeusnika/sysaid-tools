@@ -1,0 +1,10 @@
+info:
+  name: Lists
+  type: folder
+  seq: 16
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getlists
+  type: text/markdown

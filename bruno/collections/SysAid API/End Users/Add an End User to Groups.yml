@@ -1,0 +1,49 @@
+info:
+  name: Add an End User to Groups
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/end-users/:id/groups"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the End User in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "groupIds": [
+          343,
+          344,
+          345
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Add an End User to Groups
+
+  Add an existing End User to one or more existing groups in your SysAid account. If one of the groups is of the "administrators" type, the API returns 400.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `groupIds` (array, required): The unique identifiers of one or more groups in SysAid. Use the Groups API to retrieve group details.
+
+  Docs: https://developers.sysaid.com/reference/addendusertogroups

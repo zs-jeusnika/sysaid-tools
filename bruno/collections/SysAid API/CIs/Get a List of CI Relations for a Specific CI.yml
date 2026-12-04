@@ -1,0 +1,32 @@
+info:
+  name: Get a List of CI Relations for a Specific CI
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/cis/:ciId/relations"
+  params:
+    - name: ciId
+      value: ""
+      type: path
+      description: The unique identifier of the CI in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of CI Relations for a Specific CI
+
+  Retrieve a list of all relations of an existing CI. The list includes relations in both directions. You must have the permission to view the CMDB.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getcirelationsbyid

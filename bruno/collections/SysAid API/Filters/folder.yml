@@ -1,0 +1,10 @@
+info:
+  name: Filters
+  type: folder
+  seq: 11
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/listfilters
+  type: text/markdown

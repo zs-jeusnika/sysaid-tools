@@ -1,0 +1,35 @@
+info:
+  name: Get a List of Indexes
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/indexes?subject="
+  params:
+    - name: subject
+      value: ""
+      type: query
+      description: Required. Filter results by one or more subjects. Possible values are "priority", "status", "department", "urgency", "impact", "classification", "sr-type", "location" and "agreement". Use "all" to get the values of all subjects. If a subject is not supported, the API returns 400.
+    - name: entity
+      value: service-record
+      type: query
+      description: The entity that the list fields belong to.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Indexes
+
+  Retrieve the values of list fields, such as priority and status, in your SysAid account. Each value has an ID and a caption. Use the IDs to filter or update entities, such as service records. SysAid returns the captions in the default language of the account.
+
+  Docs: https://developers.sysaid.com/reference/getindexes

@@ -1,0 +1,49 @@
+info:
+  name: Link a Service Record to a Service Record
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/related-items/service-records"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "relatedRecordId": 0,
+        "relationship": 6
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Link a Service Record to a Service Record
+
+  Link another service record to a specific service record. Both service records must exist and be an incident, change, problem or request, and a service record cannot be linked to itself. The relationship describes the service record in the path towards the related one: 2 = causes, 3 = caused by, 4 = parent, 5 = child, 6 = relates to (the default), 7 = blocks, 8 = blocked by. Linking a pair that is already linked replaces its relationship.
+
+  A parent or child link makes the child follow its parent: with 4 (parent) the related service record becomes the child of the one in the path, and with 5 (child) the one in the path becomes the child of the related one, replacing any parent it had. Either way the child's status is overwritten with its parent's status. A link with 4 is refused once the service record in the path has 100 children, and any other link once 50 related items of any kind have been added from the service record in the path; past either limit Ticket Management answers 500. Linking needs permission to edit the service record in the path and to view the related one; a related service record the caller cannot view is answered 404, as one that does not exist.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `relatedRecordId` (integer, required): The ID of the service record to link to the service record. The caller must be able to view it.
+  - `relationship` (integer): How the service record in the path relates to the related one: 2 = causes, 3 = caused by, 4 = parent (the related service record becomes its child), 5 = child (it becomes the related service record's child), 6 = relates to (the default), 7 = blocks, 8 = blocked by. A child's status is overwritten with its parent's.
+
+  Docs: https://developers.sysaid.com/reference/addservicerecordtoservicerecord

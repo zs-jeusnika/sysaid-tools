@@ -1,0 +1,10 @@
+info:
+  name: Notification Rules
+  type: folder
+  seq: 17
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getnotificationmacros
+  type: text/markdown

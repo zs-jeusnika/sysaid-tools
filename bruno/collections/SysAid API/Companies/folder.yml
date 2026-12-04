@@ -1,0 +1,10 @@
+info:
+  name: Companies
+  type: folder
+  seq: 7
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getcompanies
+  type: text/markdown

@@ -1,0 +1,61 @@
+info:
+  name: Get a List of Knowledge Base Articles
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/kb-articles"
+  params:
+    - name: limit
+      value: "100"
+      type: query
+      description: The number of items to display per page. The default is 100, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: query
+      value: ""
+      type: query
+      description: The text to search for.
+      disabled: true
+    - name: publish
+      value: ""
+      type: query
+      description: Filter results by publication state. If the value is "true", the API returns only published articles, including expired articles. If the value is "false", the API returns only unpublished drafts. If you do not send this parameter, the API returns articles in both states.
+      disabled: true
+    - name: category
+      value: ""
+      type: query
+      description: Filter results by top-level category. The value is the name of the category, as shown in the category field of the article.
+      disabled: true
+    - name: subCategory
+      value: ""
+      type: query
+      description: Filter results by second-level category. The value is the name of the category, as shown in the subCategory field of the article.
+      disabled: true
+    - name: thirdLevelCategory
+      value: ""
+      type: query
+      description: Filter results by third-level category. The value is the name of the category, as shown in the thirdLevelCategory field of the article.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Knowledge Base Articles
+
+  Retrieve a paginated list of knowledge base articles in your SysAid account. The API sorts the results by ID, lowest ID first. The query parameter matches the articles whose title, question, answer or keywords contain all the words in the text, in any letter case. The query text can have a maximum of 100 characters. If the user is not an Admin, the API returns a 401 error.
+
+  Docs: https://developers.sysaid.com/reference/getkbarticles

@@ -1,0 +1,10 @@
+info:
+  name: Email Integrations
+  type: folder
+  seq: 9
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/listemailintegrations
+  type: text/markdown

@@ -1,0 +1,10 @@
+info:
+  name: Agents
+  type: folder
+  seq: 2
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getagents
+  type: text/markdown

@@ -1,0 +1,84 @@
+info:
+  name: Update an Asset
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/assets/:id"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the asset in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "name": "KATANA-GF66",
+        "type": "laptop",
+        "source": "agent",
+        "manufacturer": "MSI",
+        "model": "GF66 11UG-871",
+        "serial": "SN1A2B3C4",
+        "description": "Very cool asset!",
+        "isDisabled": false,
+        "ownerId": 10293,
+        "ownership": "personal",
+        "companyId": 7,
+        "locationId": 14,
+        "departmentId": 3,
+        "warrantyExpiration": "2026-05-13",
+        "patchManagementEnabled": true,
+        "customFields": {
+          "cust_col1": "val1",
+          "cust_col21": "val2"
+        },
+        "additionalData": "Uptime (in seconds): 23945770\nUser domain: EXAMPLE",
+        "version": 13
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update an Asset
+
+  Update the details of an existing asset. Existing fields will be overwritten with newly provided information.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `name` (string): The name of the asset.
+  - `type` (string): The asset type (Laptop / Smartphone / etc.).
+  - `source` (string): The origin of the asset, describing how it was added to the system.
+  - `manufacturer` (string): The manufacturer of the asset.
+  - `model` (string): The model of the asset.
+  - `serial` (string): The asset's serial number according to the manufacturer.
+  - `description` (string): The description of the asset.
+  - `isDisabled` (boolean): Indicates whether the asset is disabled. When true, automatic inventory updates, monitoring, and all other SysAid Agent capabilities are turned off for the asset.
+  - `ownerId` (number): The unique ID of the user who owns the asset.
+  - `ownership` (string): Defines who is the official owner of the asset - the employee or the company.
+  - `companyId` (number): The unique ID of the company the asset belongs to.
+  - `locationId` (number): The unique ID of the asset’s location.
+  - `departmentId` (number): The unique ID of the department the asset belongs to.
+  - `warrantyExpiration` (string): The date when the asset’s warranty expires.
+  - `patchManagementEnabled` (boolean): Indicates if patch management is enabled for the asset. To learn more, see SysAid Patch Management Guide.
+  - `os` (object): Operating System properties.
+  - `network` (object): Network properties.
+  - `customFields` (object)
+  - `additionalData` (string): Additional data available for the asset.
+  - `version` (integer, required): The version of the entity, for optimistic locking. In an update request, send the version that you got in your last GET request. If the version is not the current version in SysAid, the API rejects the update. This makes sure that you do not overwrite changes that another user made.
+
+  Docs: https://developers.sysaid.com/reference/updateasset

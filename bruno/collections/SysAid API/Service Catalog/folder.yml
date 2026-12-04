@@ -1,0 +1,10 @@
+info:
+  name: Service Catalog
+  type: folder
+  seq: 21
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/listservicecatalog
+  type: text/markdown

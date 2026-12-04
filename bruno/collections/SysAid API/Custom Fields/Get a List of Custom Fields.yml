@@ -1,0 +1,46 @@
+info:
+  name: Get a List of Custom Fields
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/custom-fields"
+  params:
+    - name: limit
+      value: "100"
+      type: query
+      description: The number of items to display per page. The default is 100, and you can have up to 500.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: entityType
+      value: ""
+      type: query
+      description: Entity type filter.
+      disabled: true
+    - name: fieldName
+      value: ""
+      type: query
+      description: Filter by the custom field name.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Custom Fields
+
+  Retrieve a list of the custom fields you've set up in your SysAid account.
+
+  Docs: https://developers.sysaid.com/reference/getcustomfieldsinfolist

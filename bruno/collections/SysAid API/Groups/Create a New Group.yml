@@ -1,0 +1,52 @@
+info:
+  name: Create a New Group
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/groups"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "IT Support",
+        "type": "general",
+        "supportLevel": 3,
+        "companyId": 1001,
+        "email": "support@example.com",
+        "receiveAutomaticSrEmailNotifications": true,
+        "canBeAssignedToServiceRecord": true,
+        "enableAutomaticDispatchOfServiceRecords": false
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New Group
+
+  Create a new group in your SysAid account. Only an Admin can create a group. The name of the group must be unique in your SysAid account.
+
+  ## Body fields
+
+  - `name` (string, required): The group's name.
+  - `type` (string, required): The type of the group. The type sets the permissions of the group. The default is "general".
+  - `supportLevel` (integer): The support level of the group. A service record moves from level 1 to higher levels when a lower level cannot solve it. An Agent in more than one group gets the highest support level of these groups. This value applies only to groups of the "administrators" type. The default is 0.
+  - `companyId` (integer): The unique identifier of the company of the group. Use the Companies API to retrieve company details. If the group has no company, the value is "null".
+  - `email` (string): The email address associated with the group.
+  - `receiveAutomaticSrEmailNotifications` (boolean): Shows if the group gets email notifications when a service record is updated. The default is "true".
+  - `canBeAssignedToServiceRecord` (boolean): Shows if you can assign the group to a service record. The default is "true". If the type of the group is "end-users", SysAid always sets "false".
+  - `enableAutomaticDispatchOfServiceRecords` (boolean): Shows if SysAid dispatches service records to the group automatically. The default is "false". If canBeAssignedToServiceRecord is "false", SysAid always sets "false".
+
+  Docs: https://developers.sysaid.com/reference/creategroup

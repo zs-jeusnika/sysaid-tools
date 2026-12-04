@@ -1,0 +1,36 @@
+info:
+  name: Delete a Workflow Dependency
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/workflows/:workflowId/dependencies/:dependencyId"
+  params:
+    - name: workflowId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow in SysAid. It is the ID of the SysAid service record that holds the workflow. For a Change, Problem or Request template, this service record is the template's workflow record. For the templates that SysAid ships, this record has the template's ID. A Change, Problem or Request service record holds its own copy of its template's workflow. The read operations also accept the ID of such a service record. If no workflow exists with this ID, for example for the ID of an Incident, the API returns 404.
+    - name: dependencyId
+      value: ""
+      type: path
+      description: The unique identifier of the dependency link in SysAid. GET /workflows/{workflowId}/dependencies returns the IDs of a workflow's dependency links.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Workflow Dependency
+
+  Permanently delete an existing dependency link from your SysAid account. You cannot undo this action. If the link has a condition, SysAid also deletes the condition. The workflow must be a Change, Problem or Request template. The service records that SysAid already created from the template keep their own links. The calling user needs the permission to design workflows.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteworkflowdependency

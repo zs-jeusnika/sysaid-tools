@@ -1,0 +1,32 @@
+info:
+  name: Simulate a Webhook Event
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/webhooks/subscriber/:id/simulate"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the webhook subscriber in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Simulate a Webhook Event
+
+  Send a test event to an existing webhook subscriber. SysAid sends one test event for each event name of the webhook subscriber. In a test event, the value of data.test is "true".
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/simulatewebhookevent

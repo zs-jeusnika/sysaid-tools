@@ -1,0 +1,32 @@
+info:
+  name: Delete a Service Record
+  type: http
+  seq: 15
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/service-records/:recordId"
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Service Record
+
+  Permanently delete an existing service record from your SysAid account. You cannot undo this action. SysAid also deletes the notes, attachments and action items of the service record. If another user is editing the service record, the API returns 409.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteservicerecord

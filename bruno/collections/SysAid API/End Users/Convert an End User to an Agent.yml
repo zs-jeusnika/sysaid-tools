@@ -1,0 +1,37 @@
+info:
+  name: Convert an End User to an Agent
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/end-users/:id/convert"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the End User in SysAid.
+    - name: resetGroups
+      value: "true"
+      type: query
+      description: The option to remove the user from all groups during the conversion. If the value is "false", SysAid removes the user only from the groups of the old user type. When an Agent becomes an End User, these are the "administrators" groups. When an End User becomes an Agent, these are the "end-users" groups. The default is "true".
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Convert an End User to an Agent
+
+  Convert an existing End User to an Agent. SysAid gives the user Agent permissions. SysAid also removes the user from all groups of the "end-users" type. If resetGroups is "true", SysAid removes the user from all groups.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/convertendusertoagent

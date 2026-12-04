@@ -1,0 +1,32 @@
+info:
+  name: Get an Email Integration by ID
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/email-integrations/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the email integration in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get an Email Integration by ID
+
+  Retrieve information about an existing email integration. An email integration is a configured email account that SysAid uses to receive incoming emails, which create or update service records, and to send outgoing notifications. Passwords, client secrets, private keys and every other credential are write-only and are never returned. Requires a SysAid Admin session; SysAid administrators only. A request without a valid session is answered 401, and a signed-in user who is not a SysAid administrator is answered 403.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getemailintegration

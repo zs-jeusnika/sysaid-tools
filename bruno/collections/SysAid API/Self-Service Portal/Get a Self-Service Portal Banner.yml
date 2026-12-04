@@ -1,0 +1,32 @@
+info:
+  name: Get a Self-Service Portal Banner
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/ssp/banners/:bannerId"
+  params:
+    - name: bannerId
+      value: ""
+      type: path
+      description: The unique identifier of the banner in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a Self-Service Portal Banner
+
+  Retrieve one Self-Service Portal banner by its ID. Requires a SysAid administrator (sysadmin) user; any other user receives a 403 error. The response is the banner itself, with no wrapper. Returns a 404 error when the banner does not exist.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getsspbanner

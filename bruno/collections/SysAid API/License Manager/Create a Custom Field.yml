@@ -1,0 +1,45 @@
+info:
+  name: Create a Custom Field
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/license-manager/custom-fields"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Vendor Tier",
+        "type": "short-text",
+        "values": [
+          "Strategic",
+          "Standard"
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Custom Field
+
+  Create a new contract custom field in your SysAid account. Requires System Admin permissions.
+
+  ## Body fields
+
+  - `name` (string, required): The custom field's display name. Must be 3 to 64 characters, and unique within the account (case-insensitive).
+  - `type` (string, required): The data type of a contract custom field, which determines the value format expected in a contract's "customFields" map: - "short-text": a single-line free-text value (maximum 100 characters). - "long-text": a multi-line free-text value (maximum 500 characters). - "number": a numeric value that may include decimals. - "date": a calendar date in ISO 8601 format ("YYYY-MM-DD"). - "list": a single-select field that returns the ID of the chosen option from the field's "values" map.
+  - `values` (array): The option labels for a "list" field. Required for "list" fields and forbidden for all other types. Provide 1 to 50 labels; the server assigns each option an ID.
+
+  Docs: https://developers.sysaid.com/reference/createlicensemanagercustomfield

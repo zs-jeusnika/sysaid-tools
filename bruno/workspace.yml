@@ -4,8 +4,8 @@ info:
   type: workspace
 
 collections:
-  - name: "Authentication"
-    path: "collections/Authentication"
+  - name: "SysAid API"
+    path: "collections/SysAid API"
 
 specs:
 

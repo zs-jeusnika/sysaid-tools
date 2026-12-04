@@ -1,0 +1,10 @@
+info:
+  name: Authentication
+  type: folder
+  seq: 1
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/createapplicationkey
+  type: text/markdown

@@ -1,0 +1,32 @@
+info:
+  name: Get the Fields of a Service Record Template
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}/templates/:templateId/fields"
+  params:
+    - name: templateId
+      value: ""
+      type: path
+      description: The unique identifier of the service record template in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get the Fields of a Service Record Template
+
+  Retrieve the fields of a service record template with their layout and behavior: caption, type, position, order, default value, hint, whether they are required or read-only, and in which statuses they are required. The header fields come first, then the fields of the sections, by section order, row order and field order. Field permissions are not included. A deleted template is not found.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/gettemplatefields

@@ -7,3 +7,9 @@ node_modules
 # OS files
 .DS_Store
 Thumbs.db
+
+# Environments: only *.example.yml files are tracked; copy one to create your own
+environments/*
+!environments/*.example.yml
+collections/*/environments/*
+!collections/*/environments/*.example.yml

@@ -1,0 +1,77 @@
+info:
+  name: Update a CI by ID
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/cis/:ciId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: ciId
+      value: ""
+      type: path
+      description: The unique identifier of the CI in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "serialNumber": "C02CG123DC79",
+        "primaryCategoryId": 1,
+        "secondaryCategoryId": 5,
+        "thirdLevelCategoryId": 10,
+        "ownerId": 111,
+        "ownerGroupId": 614,
+        "locationId": 5,
+        "companyId": 11,
+        "statusId": 2,
+        "priorityId": 3,
+        "supplierId": 1,
+        "supplyDate": "2025-12-03",
+        "acceptDate": "2025-11-10",
+        "customFields": {
+          "ci_cust_created_at": "2020-12-20"
+        },
+        "name": "DE-WXP-64-QA05",
+        "version": 2
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a CI by ID
+
+  Update the details of an existing CI. The API changes only the fields that you include in the request body. The request body must include the current version of the CI.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `serialNumber` (string/null): The serial number of the CI.
+  - `primaryCategoryId` (integer/null): The primary category ID of the CI.
+  - `secondaryCategoryId` (integer/null): The secondary category ID providing further classification.
+  - `thirdLevelCategoryId` (integer/null): The tertiary classification ID of the item.
+  - `ownerId` (integer/null): The unique identifier of the user who owns the CI.
+  - `ownerGroupId` (integer/null): The unique identifier of the group that owns the CI.
+  - `locationId` (integer/null): The identifier of the CI location.
+  - `companyId` (integer/null): The identifier of the company the CI is assigned to.
+  - `statusId` (integer/null): The identifier of the CI's status.
+  - `priorityId` (integer/null): The identifier of the CI's priority level.
+  - `supplierId` (integer/null): The identifier of the CI's supplier.
+  - `supplyDate` (string/null): The date when the CI was supplied.
+  - `acceptDate` (string/null): The date when the CI was accepted from the supplier.
+  - `customFields` (object): The CI custom fields as they are configured in the account.
+  - `name` (string): The name of the CI.
+  - `version` (integer, required): The CI's version.
+
+  Docs: https://developers.sysaid.com/reference/updatecibyid

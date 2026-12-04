@@ -1,0 +1,98 @@
+info:
+  name: Update a Service Record
+  type: http
+  seq: 14
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/service-records/:recordId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: forceLock
+      value: "false"
+      type: query
+      description: The option to update the service record without a lock. If the value is "true", the API updates the service record even if another user is editing it. The default is "false".
+      disabled: true
+  body:
+    type: json
+    data: |-
+      {
+        "assignee": "john.smith",
+        "custNotes": "Priority raised by hiring manager.",
+        "description": "Updated laptop requirements: Dell Latitude 5440 with 32GB RAM upgrade requested by department head.",
+        "dueDate": "2025-06-08T17:00:00.000Z",
+        "impact": 3,
+        "priority": 1,
+        "status": 2,
+        "urgency": 2
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a Service Record
+
+  Allows to update a service record properties. When the service record's template has form rules (Dynamic Forms), the values are checked against them: a value sent for a field the rules hide is ignored (not written, no error), a required field left empty or a dropdown option the rules do not allow is refused with 422, and the request is refused with 503 when the rules cannot be checked. On update, stored values are never cleared by the rules, and a field the rules make required that is empty blocks only a status change, which is refused with 422 whose message names the fields to fill, as for the fields the template itself requires.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `changeCategory` (integer): The classification or severity level id of the service record (relevant only for service requests of Change type and depends on the account).
+  - `description` (string): A detailed description of the service record.
+  - `dueDate` (string): The date by which the service record is expected to be resolved.
+  - `impact` (integer): The impact level of the service record, indicating its effect on operations.
+  - `assetId` (string): The primary asset id associated with the service record.
+  - `ciId` (integer): The unique identifier of the main configuration item (CI) of the service record. Use the CIs API to retrieve CI details.
+  - `priority` (integer): The priority id level of the service record.
+  - `status` (integer): The current status id of the service record (e.g., Open, Closed, Pending). Depends on an account.
+  - `title` (string): The title or subject of the service record.
+  - `urgency` (integer): The urgency level of the service record, indicating how quickly it should be addressed.
+  - `weight` (integer): A numerical value that may indicate the relative importance or complexity of the service record.
+  - `srSubType` (integer): Service record subtype.
+  - `location` (integer): Unique id of the location associated with the service record.
+  - `agreement` (integer): The agreement or contract associated with the service record.
+  - `custInt1` (integer): Custom value 1.
+  - `custInt2` (integer): Custom value 2.
+  - `custDate1` (string): Custom date 1.
+  - `custDate2` (string): Custom date 2.
+  - `custNotes` (string): Custom notes.
+  - `custText1` (string): Custom text 1.
+  - `custText2` (string): Custom text 2.
+  - `custList1` (integer): Custom list 1 integer identifier.
+  - `custList2` (integer): Custom list 2 integer identifier.
+  - `parentLink` (integer)
+  - `workaround` (string)
+  - `taskId` (integer)
+  - `projectId` (integer)
+  - `version` (integer)
+  - `successRating` (integer)
+  - `followupText` (string)
+  - `followupActualDate` (string)
+  - `followupPlannedDate` (string)
+  - `cc` (string)
+  - `primaryCategory` (integer): First level service record category id.
+  - `secondaryCategory` (integer): Second level service record category id.
+  - `thirdLevelCategory` (integer): Third level service record category id.
+  - `assignedGroup` (string): Name of the administrative group responsible for managing the service record.
+  - `assignee` (string): Username of the user to whom the service record is assigned.
+  - `requestUser` (string): Username of the user who originally requested the service record.
+  - `followupUser` (string): Username of the user who follows up the service record's changes.
+  - `responsibleManager` (string): Admin username who manages the service record.
+  - `customColumnsFields` (object)
+
+  Docs: https://developers.sysaid.com/reference/updateservicerecord

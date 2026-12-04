@@ -1,0 +1,10 @@
+info:
+  name: Reports
+  type: folder
+  seq: 19
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/listtimepergroupandadminrows
+  type: text/markdown

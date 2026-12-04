@@ -1,0 +1,53 @@
+info:
+  name: Create a Queue View
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/queue-views"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "My Open Service Records",
+        "visibility": "PUBLIC",
+        "columns": [
+          "title",
+          "priority",
+          "status"
+        ],
+        "groupIds": [
+          12,
+          34
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Queue View
+
+  Create a queue view in your SysAid account. Column, filter and sort field names are resolved against SysAid's field catalog; an unknown name answers 400, naming it. A "PUBLIC" queue view requires a SysAid Admin (403 otherwise), and a duplicate name among the caller's own queue views answers 409. `isDefault` is not set on create; use the update operation.
+
+  ## Body fields
+
+  - `name` (string, required): The name of the queue view. A blank name answers 400. Leading and trailing whitespace is trimmed.
+  - `visibility` (string)
+  - `columns` (array): Column field names in display order; omitted uses SysAid's default list.
+  - `filters` (array): The filter conditions to configure. Omitted means no filters.
+  - `sorts` (array): The sort rules to configure, applied in array order. Omitted means no sorts.
+  - `groupIds` (array): The unique identifiers of the groups to share a "PUBLIC" queue view with. Omitted or empty shares the queue view with every group. Not accepted on a "PRIVATE" queue view (400). Group existence is not validated. Use the Groups API to retrieve group details.
+
+  Docs: https://developers.sysaid.com/reference/createqueueview

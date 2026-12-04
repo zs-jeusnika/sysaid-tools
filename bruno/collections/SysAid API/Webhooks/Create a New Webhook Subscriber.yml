@@ -1,0 +1,47 @@
+info:
+  name: Create a New Webhook Subscriber
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/webhooks"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "url": "https://example.com/webhook-receiver",
+        "signatureKey": "1234567890",
+        "description": "Notification endpoint for service desk events",
+        "eventNames": [
+          "sr.created",
+          "sr.updated"
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New Webhook Subscriber
+
+  Create a new webhook subscriber in your SysAid account. When one of the events in eventNames occurs, SysAid sends a POST request to the url of the webhook subscriber. If you set a signatureKey, SysAid signs each request with HMAC-SHA256. SysAid sends the signature in the X-Sysaid-Signature header.
+
+  ## Body fields
+
+  - `url` (string, required): The HTTPS URL that receives the webhook events.
+  - `signatureKey` (string): The key that SysAid uses to sign each webhook event with HMAC-SHA256.
+  - `description` (string): The description of the webhook subscriber.
+  - `eventNames` (array, required): The names of the events to subscribe to. SysAid sends the "sr.created", "sr.updated" and "sr.deleted" events of service records.
+
+  Docs: https://developers.sysaid.com/reference/createwebhook

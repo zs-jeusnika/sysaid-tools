@@ -1,0 +1,52 @@
+info:
+  name: Resolve a Service Record
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/resolve"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "resolutionStatus": "Closed",
+        "closureInformation": "Solved On-site",
+        "solution": "Laptop delivered with all required software installed. User account configured and all necessary applications deployed successfully.",
+        "shareWithRequestUser": true
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Resolve a Service Record
+
+  Resolve an existing service record in your SysAid account. SysAid sets the status of the service record to the value of resolutionStatus. If the service record is already resolved, or another user is editing it, the API returns 409. Each account can have its own configuration of the Solution, Resolution and Closure Information fields.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `solution` (string): The description of the solution.
+  - `resolution` (string): The description of the resolution.
+  - `resolutionStatus` (string, required): The name of the status to set, for example "Closed". The status must belong to the "closed" status class of your account. If your account has no such status, the API returns 400.
+  - `closureInformation` (string): The name of a value from the Closure Information list of your account. This value shows the type of closure, for example "Solved On-site". If the list has no value with this name, the API returns 400.
+  - `shareWithRequestUser` (boolean): The option to share the resolution details with the requester of the service record. The default is "true".
+
+  Docs: https://developers.sysaid.com/reference/resolveservicerecord

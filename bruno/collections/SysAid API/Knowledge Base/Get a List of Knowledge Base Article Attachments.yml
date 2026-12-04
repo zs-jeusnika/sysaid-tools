@@ -1,0 +1,32 @@
+info:
+  name: Get a List of Knowledge Base Article Attachments
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/kb-articles/:kbArticleId/attachments"
+  params:
+    - name: kbArticleId
+      value: ""
+      type: path
+      description: The unique identifier of the knowledge base article in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Knowledge Base Article Attachments
+
+  Retrieve a list of the attachments of an existing knowledge base article. The API returns the oldest attachment first. The list is empty if the article has no attachments. If the user is not an Agent, the API returns a 403 error.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/listkbarticleattachments

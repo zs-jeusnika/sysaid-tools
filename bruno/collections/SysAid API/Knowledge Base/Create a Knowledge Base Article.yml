@@ -1,0 +1,60 @@
+info:
+  name: Create a Knowledge Base Article
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/kb-articles"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "title": "How to reset your email password",
+        "question": "I changed my password and now I cannot access my email. What should I do?",
+        "answer": "<p>Open Outlook, go to <b>File > Account Settings</b> and enter your new password.</p>",
+        "category": "Email",
+        "subCategory": "Outlook",
+        "thirdLevelCategory": "Password Reset",
+        "keywords": [
+          "password",
+          "email",
+          "outlook"
+        ],
+        "publish": false,
+        "enableExpire": false,
+        "expireDate": "2027-06-30T00:00:00Z"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Knowledge Base Article
+
+  Create a new knowledge base article in your SysAid account. If the user is an End User, the API returns a 403 error. If another knowledge base import is in progress, the API returns a 429 error with a Retry-After header that gives the wait time in seconds. Do not send the request again after a 502 error. SysAid can create the article even when the API returns 502. Get the list of articles first.
+
+  ## Body fields
+
+  - `title` (string, required): The short title of the article, shown in search results and article lists. Use plain text. SysAid changes the characters "<" and ">" in the title.
+  - `question` (string): The question or problem that the article answers. If you do not send a value, or the value is empty, SysAid uses the title as the question.
+  - `answer` (string, required): The answer to the question, as HTML. SysAid keeps the allowed tags, for example `<p>`, `<b>`, `<a>`, `<img>` and `<table>`. SysAid changes other tags, for example script tags, to plain text. It also removes attributes that are not allowed, for example "class", "style" and event handlers. SysAid adds rel="noopener noreferrer" to each link. SysAid removes link addresses that start with "data:". An image address can start with "data:" only for a PNG, JPEG, GIF or WebP image. The maximum length applies to the answer after these changes.
+  - `category` (string): The name of the top-level category of the article.
+  - `subCategory` (string): The name of the second-level category of the article, a child of the top-level category.
+  - `thirdLevelCategory` (string): The name of the third-level category of the article, a child of the second-level category.
+  - `keywords` (array): The search keywords of the article. A keyword cannot contain a comma. All keywords together, separated by commas, can have a maximum of 255 characters. When you get the article, SysAid splits a keyword that contains a space into separate keywords.
+  - `publish` (boolean): Whether the article is published. End Users can see a published article in the self-service portal. An unpublished article is a draft that only Agents and Admins can see. The default is "false".
+  - `enableExpire` (boolean): Whether the article expires. If the value is "true", you must send expireDate. End Users cannot see the article after that time. The default is "false".
+  - `expireDate` (string/null): The timestamp of when the article expires, in ISO 8601 format. This field is required if enableExpire is "true". In other cases, SysAid ignores it. When you get the article, the time is always midnight.
+
+  Docs: https://developers.sysaid.com/reference/createkbarticle

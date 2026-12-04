@@ -1,0 +1,49 @@
+info:
+  name: Add a Note to a Service Record
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/note"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "body": "Hardware order placed with Dell (Latitude 5440, Win 11 Pro, 16 GB RAM, 512 GB SSD). ETA confirmed by supplier: 2025-06-06. Tracking #DL-923475.",
+        "sendNotification": true,
+        "shareWithRequester": false
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Add a Note to a Service Record
+
+  Add an internal or public note to an existing service record. Notes do not use the [entity locking mechanism](https://developers.sysaid.com/docs/api-standards-conventions#entity-update-locking-optimistic-concurrency-control). You can add notes to a service record while another user is editing it.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `sendNotification` (boolean): The option to send a notification about the new note. The default is "true".
+  - `body` (string, required): The text of the note. If the text has no HTML tags, SysAid keeps it as plain text, with its line breaks and characters such as `<` and `&`. If the text has HTML tags, SysAid sanitizes the HTML and saves it.
+  - `shareWithRequester` (boolean): The option to share the note with the requester of the service record. The default is "false".
+
+  Docs: https://developers.sysaid.com/reference/addservicerecordnote

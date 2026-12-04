@@ -1,0 +1,32 @@
+info:
+  name: Get the Out-of-the-Box Template of a Service Record Type
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/templates/ootb/:srType"
+  params:
+    - name: srType
+      value: ""
+      type: path
+      description: The service record type of the template.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get the Out-of-the-Box Template of a Service Record Type
+
+  Retrieve information about the out-of-the-box service record template of a service record type. The out-of-the-box template is the template that SysAid provides for each service record type, and new templates of that type are created from it.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getootbtemplate

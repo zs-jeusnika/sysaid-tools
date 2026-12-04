@@ -1,0 +1,53 @@
+info:
+  name: Update a Workflow Action Item
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/workflows/:workflowId/action-items/:actionItemId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: workflowId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow in SysAid. It is the ID of the SysAid service record that holds the workflow. For a Change, Problem or Request template, this service record is the template's workflow record. For the templates that SysAid ships, this record has the template's ID. A Change, Problem or Request service record holds its own copy of its template's workflow. The read operations also accept the ID of such a service record. If no workflow exists with this ID, for example for the ID of an Incident, the API returns 404.
+    - name: actionItemId
+      value: ""
+      type: path
+      description: The unique identifier of the action item in SysAid. The action item must belong to the workflow. Use GET /workflows/{workflowId} to retrieve the action items of the workflow.
+  body:
+    type: json
+    data: |-
+      {
+        "tabId": 203,
+        "order": 2,
+        "waitsFor": "any"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a Workflow Action Item
+
+  Update the details of an existing action item of a workflow in your SysAid account. The API changes only the fields that you include in the request body. The workflow must be a Change, Problem or Request template. If the request puts an action item after another action item whose field it fills, SysAid deletes the rule that fills the field. If the API returns 500 or 502, read the workflow and its dependencies before you try again. The calling user needs the permission to design workflows.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `tabId` (integer): The unique identifier of the tab to move the action item to. Use GET /workflows/{workflowId} to retrieve the tabs of the workflow. Without "tabId", the action item stays on its tab.
+  - `order` (integer): The order that the action item takes on the tab. The action items at this order or later move down by one. The order can be at most one more than the highest order on the tab. Orders can have gaps. Read them with GET /workflows/{workflowId}. Without "order", the action item goes to the end of the tab.
+  - `waitsFor` (string): Whether the action item waits for all the action items that it depends on ("all") or for any one of them ("any"). An action item that never had this setting waits for all of them. SysAid uses this setting only when the action item depends on two or more action items, or on one that no longer exists. The setting applies to this template and to the service records that SysAid creates from it after the change. Service records that already exist keep their own setting.
+
+  Docs: https://developers.sysaid.com/reference/updateworkflowactionitem

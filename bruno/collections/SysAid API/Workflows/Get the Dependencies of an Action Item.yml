@@ -1,0 +1,36 @@
+info:
+  name: Get the Dependencies of an Action Item
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/workflows/:workflowId/action-items/:actionItemId/dependencies"
+  params:
+    - name: workflowId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow in SysAid. It is the ID of the SysAid service record that holds the workflow. For a Change, Problem or Request template, this service record is the template's workflow record. For the templates that SysAid ships, this record has the template's ID. A Change, Problem or Request service record holds its own copy of its template's workflow. The read operations also accept the ID of such a service record. If no workflow exists with this ID, for example for the ID of an Incident, the API returns 404.
+    - name: actionItemId
+      value: ""
+      type: path
+      description: The unique identifier of the action item in SysAid. The action item must belong to the workflow. Use GET /workflows/{workflowId} to retrieve the action items of the workflow.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get the Dependencies of an Action Item
+
+  Retrieve a list of the dependency links that start or end at an existing action item. The API also returns the dependency links of an action item that GET /workflows/{workflowId} does not list because the workflow hides its tab. If GET /workflows/{workflowId} does not list the action item and the action item has no dependency links, the API returns 404. If the calling user has no permission to design workflows, or the account's SysAid edition has no Workflow Designer, the API returns 403. SysAid records each refused call in the account's Audit Log.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getactionitemdependencies

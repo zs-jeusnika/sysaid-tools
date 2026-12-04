@@ -1,0 +1,32 @@
+info:
+  name: Get a Queue View
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/queue-views/:viewId"
+  params:
+    - name: viewId
+      value: ""
+      type: path
+      description: The unique identifier of the queue view in SysAid, as an integer from 1 to 2147483647.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a Queue View
+
+  Retrieve information about an existing queue view that the calling user can see in your SysAid account. Returns 404 both when no queue view exists with this ID, and when the queue view exists but is another user's "PRIVATE" queue view, which the caller cannot see. An asset queue view's ID also answers 404; only service-record queue views are returned. When the caller belongs to groups, SysAid looks this queue view up among at most approximately 50 of the queue views visible to the caller, the same page size used by the queue view list endpoint, so a queue view that still exists but falls outside that window also answers 404. The caller's default queue view is always found regardless of that window, because SysAid always adds it.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getqueueview

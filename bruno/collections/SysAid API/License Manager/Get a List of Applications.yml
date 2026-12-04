@@ -1,0 +1,101 @@
+info:
+  name: Get a List of Applications
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/license-manager/applications"
+  params:
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as (page - 1) * limit (page starts at 1).
+      disabled: true
+    - name: limit
+      value: "10"
+      type: query
+      description: The number of items to return per page. The default is 10, and you can have up to 100.
+      disabled: true
+    - name: sort
+      value: dateCreated:desc
+      type: query
+      description: The fields and directions by which results are sorted, as "field:direction" pairs (for example, ["name:asc", "dateCreated:desc"]). The default is "dateCreated:desc".
+      disabled: true
+    - name: discoveryMethods
+      value: ""
+      type: query
+      description: Filter results by one or more discovery methods.
+      disabled: true
+    - name: category
+      value: ""
+      type: query
+      description: Filter results by one or more categories.
+      disabled: true
+    - name: state
+      value: ""
+      type: query
+      description: Filter results by one or more states.
+      disabled: true
+    - name: dateCreatedFrom
+      value: ""
+      type: query
+      description: The earliest creation date to include in the results (inclusive).
+      disabled: true
+    - name: dateCreatedTo
+      value: ""
+      type: query
+      description: The latest creation date to include in the results (inclusive).
+      disabled: true
+    - name: query
+      value: ""
+      type: query
+      description: The text to search for in the application names. The API returns the applications whose name contains this text. The search is not case-sensitive.
+      disabled: true
+    - name: estimatedSavingsFrom
+      value: ""
+      type: query
+      description: The minimum estimated savings to include in the results (inclusive).
+      disabled: true
+    - name: estimatedSavingsTo
+      value: ""
+      type: query
+      description: The maximum estimated savings to include in the results (inclusive).
+      disabled: true
+    - name: utilizationRateFrom
+      value: ""
+      type: query
+      description: The minimum utilization rate to include in the results (inclusive).
+      disabled: true
+    - name: utilizationRateTo
+      value: ""
+      type: query
+      description: The maximum utilization rate to include in the results (inclusive).
+      disabled: true
+    - name: currency
+      value: ""
+      type: query
+      description: Filter results by one or more currencies.
+      disabled: true
+    - name: utilizationRateMissing
+      value: ""
+      type: query
+      description: Filter results by a missing utilization rate. If the value is "true", the API returns only the applications that have no utilization rate. If the value is "false" or you do not send it, the API does not filter by utilization rate.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Applications
+
+  Retrieve a paginated list of applications configured in your SysAid account. You can use different criteria to filter the list. Where the account has the Hidden applications page (rolling out per account), applications hidden by SysAid (titles App Repo identifies as "not an app", such as drivers, runtimes and updates) are not included until an admin restores them, and Ignored applications are not included unless the state filter includes `ignored`.
+
+  Docs: https://developers.sysaid.com/reference/searchlicensemanagerapplications

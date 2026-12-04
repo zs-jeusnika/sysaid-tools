@@ -1,0 +1,58 @@
+info:
+  name: Create a New Attachment
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/attachments"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "extension": "",
+        "source": "",
+        "resourceId": 0,
+        "resourceType": "SR",
+        "subResourceId": 0,
+        "subResourceType": "TEMP",
+        "sizeInBytes": 0,
+        "checksum": "",
+        "originalName": "",
+        "visibility": true
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New Attachment
+
+  Create a new attachment in your SysAid account. This is step 3 of 3 to add an attachment. Before this call, call POST /attachments/presigned-url and upload the file to the presigned URL that it returns. Send the path and generatedFileName that POST /attachments/presigned-url returned. For a service record, you must have the permission to edit the service record.
+
+  ## Body fields
+
+  - `extension` (string, required): The file extension of the attachment, for example "png" or "jpg".
+  - `source` (string, required): The identifier of the source of the attachment, for example "service_request".
+  - `resourceId` (integer, required): The unique identifier of the resource that the attachment belongs to, for example the ID of a service record.
+  - `resourceType` (string, required): The resource type tells to which resource the attachment is attached to. All SR types are mapped to SR.
+  - `subResourceId` (integer, required): The unique identifier of the sub-resource, such as a note, that the attachment belongs to.
+  - `subResourceType` (string, required)
+  - `sizeInBytes` (integer, required): The size of the attachment file in bytes.
+  - `checksum` (string, required): The SHA-256 checksum of the attachment file. If the resource already has an attachment with the same checksum, POST /attachments/presigned-url returns 400.
+  - `originalName` (string, required): The original file name of the attachment.
+  - `visibility` (boolean): The option to show the attachment in the list of attachments of the resource. The default is "true".
+  - `path` (string): The path where SysAid stores the attachment file.
+  - `generatedFileName` (string): The unique file name that SysAid generated for the attachment file.
+
+  Docs: https://developers.sysaid.com/reference/createattachment

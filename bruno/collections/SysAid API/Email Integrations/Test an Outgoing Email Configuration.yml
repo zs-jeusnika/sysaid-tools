@@ -1,0 +1,48 @@
+info:
+  name: Test an Outgoing Email Configuration
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/email-integrations/test/outgoing"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "outgoingProtocol": "smtp",
+        "outgoingHostName": "smtp.company.com",
+        "outgoingPort": 587,
+        "outgoingEncryption": 2,
+        "emailAddress": "support@company.com"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Test an Outgoing Email Configuration
+
+  Test the settings of an outgoing (SMTP) mail server. SysAid opens a connection to the server and authenticates with the given credentials; it sends no email and saves nothing. The settings are taken from the request only - this operation does not read or change any stored email integration, so the failure counters of a stored integration are not reset by a successful test. When the test ran, the answer is always 200 with `success`, a machine-readable `reason` and a fixed `message`; a failed test (wrong host, port, encryption or credentials, a malformed `emailAddress`, an unreachable server) is `success` false, not an error status. The `message` is one fixed text per `reason` and never contains the host, the port, the submitted credentials or any text of the mail server. Whether the test passed is decided by SysAid's HTTP status, not by the language of its text; `reason` is refined only when the SysAid user speaks English, so for any other language a failed test has the reason `unknown` (a passed test is always `success` true). SysAid waits up to 10 seconds for each step of the SMTP exchange (connecting, then every reply), not for the test as a whole; the gateway gives up on the whole call after 40 seconds and answers 504, and SysAid may still be running the test then. A password that starts with `crypt:` and the placeholder `********` are rejected with 400, because neither is a password to try. The password is never logged. Requires a SysAid Admin session; SysAid administrators only. A request without a valid session is answered 401, and a signed-in user who is not a SysAid administrator is answered 403. Any other SysAid failure (the test could not be run) is answered 500, 502 or 504.
+
+  ## Body fields
+
+  - `outgoingProtocol` (string): The outgoing mail protocol. Only smtp is supported.
+  - `outgoingHostName` (string, required): The host name or IPv4 address of the SMTP server, without a port (the port is `outgoingPort`); anything else, such as `smtp.company.com:25`, is answered 400. IPv6 addresses are not supported.
+  - `outgoingPort` (integer, required): The port of the SMTP server.
+  - `outgoingEncryption` (integer): The connection encryption: 0 none, 1 SSL, 2 TLS, 3 TLS 1.2. When left out, no encryption (0) is used.
+  - `outgoingUser` (string): The user name for the SMTP server. Leave out when the server needs no authentication.
+  - `outgoingPassword` (string): The password for the SMTP server. It is never returned or logged. A value that starts with `crypt:` or is exactly `********` is rejected with 400.
+  - `emailAddress` (string, required): The address SysAid sends from, and the user name it authenticates to the SMTP server with (SysAid has no separate outgoing user in this test, so there is no fallback to guard against and no separate user field). It is not checked here; an address SysAid cannot use makes the test fail (`success` false).
+
+  Docs: https://developers.sysaid.com/reference/testoutgoingemailconfig

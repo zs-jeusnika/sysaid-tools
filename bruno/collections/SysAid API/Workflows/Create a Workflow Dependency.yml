@@ -1,0 +1,49 @@
+info:
+  name: Create a Workflow Dependency
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/workflows/:workflowId/dependencies"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: workflowId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow in SysAid. It is the ID of the SysAid service record that holds the workflow. For a Change, Problem or Request template, this service record is the template's workflow record. For the templates that SysAid ships, this record has the template's ID. A Change, Problem or Request service record holds its own copy of its template's workflow. The read operations also accept the ID of such a service record. If no workflow exists with this ID, for example for the ID of an Incident, the API returns 404.
+  body:
+    type: json
+    data: |-
+      {
+        "sourceActionItemId": 12,
+        "targetActionItemId": 15,
+        "type": "finish-to-start"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Workflow Dependency
+
+  Create a new dependency link between two action items of a workflow in your SysAid account. The workflow must be a Change, Problem or Request template. SysAid uses the new link only in the service records that it creates from the template after this change. If the API returns 500 or 502, read the dependencies before you try again, because SysAid can have created the link. The calling user needs the permission to design workflows.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `sourceActionItemId` (integer, required): The unique identifier of the action item that the target action item waits for. Use GET /workflows/{workflowId} to retrieve the action items of the workflow.
+  - `targetActionItemId` (integer, required): The unique identifier of the action item that waits for the source action item. Use GET /workflows/{workflowId} to retrieve the action items of the workflow.
+  - `type` (string): Whether the target action item waits for the source to be completed ("finish-to-start") or to become active ("start-to-start"). The default type is "finish-to-start".
+
+  Docs: https://developers.sysaid.com/reference/createworkflowdependency

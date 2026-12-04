@@ -1,0 +1,40 @@
+info:
+  name: Delete several service records
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/bulk-delete"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "ids": [
+          0
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete several service records
+
+  Delete up to 50 service records in one call. Duplicate ids are counted once. The answer lists which ids were deleted and which were not, each with the reason, and is 200 even when every id failed. An id that does not exist is reported as a failed item. A record the caller may not delete, or that is locked by another user, is reported as a permission error. In the Basic edition only incidents can be deleted. A deleted service record cannot be restored. If a record is deleted by someone else while the request runs, Ticket Management may fail the whole call (500) after deleting the others.
+
+  ## Body fields
+
+  - `ids` (array, required): The IDs of the service records to delete. Duplicates are counted once.
+
+  Docs: https://developers.sysaid.com/reference/bulkdeleteservicerecords

@@ -1,0 +1,48 @@
+info:
+  name: Create a Service Record Template
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/templates"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Hardware request",
+        "srType": "incident",
+        "sections": [
+          {
+            "name": "Details",
+            "order": 1,
+            "sectionRows": []
+          }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Service Record Template
+
+  Create a new service record template in your SysAid account. Template names are unique across all service record types. When "sections" is omitted, the template is created without sections, and they can be added later in SysAid. The ID of the created template is returned. Creating a template requires the permission to edit templates of the given service record type.
+
+  ## Body fields
+
+  - `name` (string, required): The name of the service record template. It must contain at least one character that is not whitespace, and must not be the name of another service record template of any service record type.
+  - `srType` (string, required): The type of the service record.
+  - `sections` (array): The sections of the service record template, in the layout format of the SysAid template editor. Each section's missing "ticketTemplateSectionPermissions" and "sectionRows", and each row's missing "fields", are treated as empty lists. When omitted, the template is created without sections.
+
+  Docs: https://developers.sysaid.com/reference/createtemplate

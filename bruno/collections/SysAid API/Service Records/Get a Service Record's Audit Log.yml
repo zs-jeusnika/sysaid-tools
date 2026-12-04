@@ -1,0 +1,42 @@
+info:
+  name: Get a Service Record's Audit Log
+  type: http
+  seq: 29
+
+http:
+  method: GET
+  url: "{{baseUrl}}/service-records/:recordId/audit-log"
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+    - name: limit
+      value: "20"
+      type: query
+      description: The number of audit log entries to return per page, up to 200.
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination, up to 2000. It is capped because the log is read 200 entries per Ticket Management call.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a Service Record's Audit Log
+
+  Retrieve the change history of a single service record, the most recently recorded entry first: every field change, status change, note, message, attachment and other event SysAid recorded for it, with when it happened, who did it and, where SysAid stored them, the old and new values. Each entry's `action` is a stable token naming the kind of change (for example `field_status`, `note_create`); an event SysAid adds later that this API does not know yet is reported as `unknown`. `total` counts every entry SysAid holds for the record, including entries that are not returned to you (for example action item events you may not view), so a page can hold fewer entries than `total` suggests. For a service record you may not view, the log is empty (`total` 0).
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getservicerecordauditlog

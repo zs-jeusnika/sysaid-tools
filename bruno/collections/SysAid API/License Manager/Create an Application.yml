@@ -1,0 +1,47 @@
+info:
+  name: Create an Application
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/license-manager/applications"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "",
+        "category": "developer-tools",
+        "activeUsers": 150,
+        "currency": "USD"
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create an Application
+
+  Create a new application in your SysAid account. Use this operation for an application that SysAid does not discover automatically. SysAid sets the discovery method of the application to "manual". If an application with the same name exists, the API returns 409.
+
+  ## Body fields
+
+  - `name` (string, required): The application name (1-255 characters).
+  - `category` (string): The business category of the application. Possible values are "operations", "sales-and-marketing", "developer-tools", "design", "project-management", "customer-success", "human-resources", "it-and-security", "finance", "productivity", "analytics-and-bi" and "other".
+  - `state` (string): The current state of the application in the review workflow. Possible values are "pending-review", "under-review", "optimization-opportunity", "requested", "approved", "denied" and "ignored". The default is "pending-review".
+  - `activeUsers` (integer): The number of users who logged in to the application in the last 30 days (active users).
+  - `totalLicenses` (integer): The number of purchased licenses.
+  - `totalCost` (number): The total annual cost of the application.
+  - `currency` (string): The ISO 4217 currency code of the cost fields, for example "USD", "EUR" or "GBP". For the full list, see [Supported currencies](https://documentation.sysaid.com/docs/managing-contracts-with-sysaid#supported-currencies).
+
+  Docs: https://developers.sysaid.com/reference/createlicensemanagerapplication

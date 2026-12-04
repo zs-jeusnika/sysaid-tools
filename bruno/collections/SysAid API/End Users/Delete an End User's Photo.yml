@@ -1,0 +1,32 @@
+info:
+  name: Delete an End User's Photo
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/end-users/:id/photo"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the End User in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete an End User's Photo
+
+  Remove the profile photo of the user identified by the ID. SysAid only lets the caller delete their own photo: any other ID, even when the caller is an Admin, answers 400 with the message "Cannot reset another user's photo", and so does an ID that matches no user. Deleting when the user has no photo still succeeds, so the call is safe to repeat.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteenduserphoto

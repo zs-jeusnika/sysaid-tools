@@ -1,0 +1,47 @@
+info:
+  name: Relocate a Service Catalog Item
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-catalog/:id/relocate"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the catalog item in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "targetParentId": 101,
+        "order": 1
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Relocate a Service Catalog Item
+
+  Move an item of the service catalog of your SysAid account to another folder, to the root level, or to another position within its folder. Only a SysAdmin can relocate catalog items. A targetParentId of "null" moves the item to the root level of the catalog. The order is the 1-based position of the item among the items of its new parent once it is moved; when it is omitted, or larger than the number of those items, the item is placed last, and 1 places it first. A folder is moved with every item inside it. SysAid itself only checks that the new parent is a folder, so the request is also rejected with 400 when the new parent is the item itself, one of the items inside it, an item that does not exist, or an item that is not a folder (the category grouping nodes under a category pointer, returned as FOLDER by the list, are not accepted as a parent). System items are created and managed by SysAid and cannot be relocated; the request is rejected with 409 and nothing is moved. The relocated item is read back from SysAid and returned in the shape the list returns it; an item the self-service portal does not show, such as a disabled one, is returned without its children. Catalog items carry no version, so no ETag is returned and concurrent changes are not detected.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `targetParentId` (integer/null, required): The ID of the folder to move the item into. The value "null" moves the item to the root level of the catalog.
+  - `order` (integer): The 1-based position of the item among the items of its new parent. When omitted, the item is placed last.
+
+  Docs: https://developers.sysaid.com/reference/relocateservicecatalogitem

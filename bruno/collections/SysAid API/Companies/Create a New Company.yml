@@ -1,0 +1,70 @@
+info:
+  name: Create a New Company
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/companies"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "",
+        "address": "123 Main Street",
+        "address2": "Apt. 4B",
+        "city": "Washington",
+        "state": "Virginia",
+        "zip": 987123,
+        "country": "USA",
+        "phone": 876234997823,
+        "fax": "555-555-1234",
+        "notes": "Some notes about the company.",
+        "emailAccount": "company@mail.com",
+        "expirationDate": "30-12-2120",
+        "agreementId": 5,
+        "agreementStartDate": "22-10-2025",
+        "agreementEndDate": "01-08-2024",
+        "customFields": {
+          "company_cust_int_field": 5
+        }
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a New Company
+
+  Create a new company in your SysAid account.
+
+  ## Body fields
+
+  - `name` (string, required)
+  - `address` (string/null): Main company address.
+  - `address2` (string/null): Additional company address.
+  - `city` (string/null): The city in which the company is located.
+  - `state` (string/null): The state in which the company is located.
+  - `zip` (string/null): The company's zip code.
+  - `country` (string/null): The country in which the company is located.
+  - `phone` (string/null): The company’s phone number.
+  - `fax` (string/null): The company’s fax number.
+  - `notes` (string/null): Notes related to the company.
+  - `emailAccount` (string/null): Default email account.
+  - `expirationDate` (string/null): The date when the company's access to the help will expire.
+  - `agreementId` (integer/null): The ID of the SLA applied to the company.
+  - `agreementStartDate` (string/null): The start date of your service agreement with the company.
+  - `agreementEndDate` (string/null): The end date of your service agreement with the company.
+  - `customFields` (object): Company custom fields.
+
+  Docs: https://developers.sysaid.com/reference/createcompany

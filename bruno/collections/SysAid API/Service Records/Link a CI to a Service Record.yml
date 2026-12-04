@@ -1,0 +1,47 @@
+info:
+  name: Link a CI to a Service Record
+  type: http
+  seq: 24
+
+http:
+  method: POST
+  url: "{{baseUrl}}/service-records/:recordId/related-items/cis"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: recordId
+      value: ""
+      type: path
+      description: The unique identifier of the service record in SysAid.
+  body:
+    type: json
+    data: |-
+      {
+        "ciId": 0,
+        "relationship": 6
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Link a CI to a Service Record
+
+  Link a configuration item (CI) to a specific service record. The CI must exist; the relationship is either "causes" (2) or "relates to" (6), and defaults to "relates to" when it is not given. Linking needs permission to edit the service record.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `ciId` (integer, required): The ID of the CI to link to the service record.
+  - `relationship` (integer): How the CI relates to the service record: 2 = causes, 6 = relates to (the default).
+
+  Docs: https://developers.sysaid.com/reference/addcitoservicerecord

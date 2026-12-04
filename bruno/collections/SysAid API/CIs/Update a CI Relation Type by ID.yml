@@ -1,0 +1,43 @@
+info:
+  name: Update a CI Relation Type by ID
+  type: http
+  seq: 11
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/cis/relation-types/:ciRelationTypeId"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: ciRelationTypeId
+      value: ""
+      type: path
+      description: The unique identifier of the CI relation type in SysAid.
+  body:
+    type: json
+    data: "{}"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a CI Relation Type by ID
+
+  Update the details of an existing CI relation type. The API changes only the fields that you include in the request body. You can update only custom CI relation types. If the CI relation type is standard, the API returns 409. You must have the permission to modify the CMDB.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `relationType` (string): The name of the CI relation type in the direct direction.
+  - `oppositeRelationType` (string): The name of the CI relation type in the opposite direction.
+
+  Docs: https://developers.sysaid.com/reference/updatecirelationtype

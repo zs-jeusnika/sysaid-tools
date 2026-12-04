@@ -1,0 +1,32 @@
+info:
+  name: Delete an Email Integration
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/email-integrations/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the email integration in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete an Email Integration
+
+  Delete an email integration. SysAid stops sending from and receiving into it. The answer is 204 with no body. An id SysAid does not hold is answered 404, also when it was just deleted, so a repeated delete is answered 404. The default outgoing email integration cannot be deleted and is answered 409; make another integration the default outgoing one first. When no integration is marked `defaultOutgoing`, SysAid uses the lowest-id integration with outgoing enabled as the default, and deleting that one is answered 409 too. An integration a company is set to use is deleted all the same; that company is left without its email integration. Requires a SysAid Admin session; SysAid administrators only. A request without a valid session is answered 401, and a signed-in user who is not a SysAid administrator is answered 403. A SysAid failure is answered 500 or 502.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteemailintegration

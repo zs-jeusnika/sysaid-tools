@@ -1,0 +1,32 @@
+info:
+  name: Delete a Service Record Template
+  type: http
+  seq: 7
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/templates/:templateId"
+  params:
+    - name: templateId
+      value: ""
+      type: path
+      description: The unique identifier of the service record template in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Service Record Template
+
+  Delete a service record template from your SysAid account. A template that does not exist is treated as already deleted. The default template of a service record type cannot be deleted.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deletetemplate

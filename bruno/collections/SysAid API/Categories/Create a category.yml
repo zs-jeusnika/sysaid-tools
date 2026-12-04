@@ -1,0 +1,47 @@
+info:
+  name: Create a category
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Mobile Devices",
+        "subcategory": "Smartphones",
+        "thirdLevelCategory": "Android Phones",
+        "srTypes": [
+          "incident",
+          "request"
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a category
+
+  Creates one category path of up to three levels. Levels of the path that do not exist yet are created with it. Only a System Administrator may create categories.
+
+  ## Body fields
+
+  - `name` (string, required): Name of the top-level category.
+  - `subcategory` (string): Name of the second-level category under `name`.
+  - `thirdLevelCategory` (string): Name of the third-level category under `subcategory`. Requires `subcategory`, and the account's third category level enabled.
+  - `srTypes` (array): Service record types the category applies to. When omitted, the category applies to incidents and requests.
+
+  Docs: https://developers.sysaid.com/reference/createcategory

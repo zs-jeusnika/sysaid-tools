@@ -1,0 +1,42 @@
+info:
+  name: Get a List of Relational List Entity Attributes
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/relational-lists/:relationalListId/entity-attributes"
+  params:
+    - name: relationalListId
+      value: ""
+      type: path
+      description: The relational list field of service records, by the attribute name of its custom field, `CustomColumn{N}sr`, such as "CustomColumn4sr", or by its number N alone, such as "4". N is the number SysAid gave the custom column when it was created; the field name that `GET /custom-fields` returns, such as "sr_cust_users", is not accepted here. Both forms name the same field, and the leading zeros of N alone are dropped, so "04" is "CustomColumn4sr" while "CustomColumn04sr" names no field and answers 404. The ID is matched exactly, including case, and any other ID is rejected with 400.
+    - name: offset
+      value: "0"
+      type: query
+      description: The offset for pagination. Calculated as `(page - 1) * limit` (page starts at 1).
+      disabled: true
+    - name: limit
+      value: "100"
+      type: query
+      description: The number of items to display per page. The default is 100, and you can have up to 500.
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Relational List Entity Attributes
+
+  Retrieve a paginated list of the attributes of the entity a relational list field of service records points to, such as the attributes of a user for a field whose options are users. A relational list is a custom field whose options come from another entity of your SysAid account instead of a list of its own, such as users, companies, configuration items, assets, groups or software products. Each item holds the name of an attribute, such as "email_address", and its display name, in the language of the calling user. Only the attributes stored in the entity's own record are listed; the ones SysAid works out when it shows them, such as a user's time zone or open service records, are not. Which attributes are listed can depend on the account's settings and on whether the caller is an administrator. Only the custom fields of service records are found, and an ID that is not a relational list of service records, such as the ID of a field of another type or of a field that does not exist, answers 404. The attributes are returned in the order SysAid keeps them in, sorted by display name without regard to case. SysAid does not page them, so "limit" and "offset" are applied by the API to the whole set, and "total" is the number of attributes.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getrelationallistentityattributes

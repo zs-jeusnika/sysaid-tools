@@ -1,0 +1,32 @@
+info:
+  name: Restore a Notification Rule to Default Text
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/notification-rules/:id/restore-default"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the notification rule in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Restore a Notification Rule to Default Text
+
+  Reset a notification rule's subject and body to SysAid's default text and save it. A field with no SysAid default keeps its current text. Triggers and recipients are not changed. If both subject and body already match the defaults, nothing is saved and the version does not change. Returns the saved rule. Requires a SysAid Admin session; SysAid administrators only. Answers 404 when the rule does not exist or has no default text.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/restoredefaultnotificationrule

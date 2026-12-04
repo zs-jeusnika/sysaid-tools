@@ -1,0 +1,32 @@
+info:
+  name: Get the Default Template of a Service Record Type
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/templates/default/:srType"
+  params:
+    - name: srType
+      value: ""
+      type: path
+      description: The service record type of the template.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get the Default Template of a Service Record Type
+
+  Retrieve information about the default service record template of a service record type. The default template is the one SysAid uses for a new service record of that type when no other template is chosen.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/getdefaulttemplate

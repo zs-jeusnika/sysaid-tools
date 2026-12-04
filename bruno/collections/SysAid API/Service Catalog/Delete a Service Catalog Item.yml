@@ -1,0 +1,32 @@
+info:
+  name: Delete a Service Catalog Item
+  type: http
+  seq: 2
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/service-catalog/:id"
+  params:
+    - name: id
+      value: ""
+      type: path
+      description: The unique identifier of the catalog item in SysAid.
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Delete a Service Catalog Item
+
+  Delete an item from the service catalog of your SysAid account. Only a SysAdmin can delete catalog items. Deleting a folder also deletes every item inside it, and deleting a category pointer also deletes the references to it. System items are created and managed by SysAid and cannot be deleted; the request is rejected with 409. A folder that contains system items is rejected with 409 too, but SysAid does not delete it in one step - the items of the folder that are not system items are deleted first, so after the 409 the folder holds only its system items.
+
+  Fill in the path parameters on the Params tab.
+
+  Docs: https://developers.sysaid.com/reference/deleteservicecatalogitem

@@ -1,0 +1,76 @@
+info:
+  name: Get a List of Service Records
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/service-records/search"
+  params:
+    - name: fields
+      value: ""
+      type: query
+      description: A comma-separated list of fields to return in service records. The read-only fields `statusClass` (`open`, `closed` or `ignore`, derived from the record's status) and `assignCounter` (how many distinct agents the record was assigned to) are returned only when listed here.
+      disabled: true
+    - name: query
+      value: ""
+      type: query
+      description: The text to search for.
+      disabled: true
+    - name: offset
+      value: ""
+      type: query
+      description: The number of items to skip before the API starts to return items. The default is 0.
+      disabled: true
+    - name: limit
+      value: "100"
+      type: query
+      description: The number of items to return per page, up to 100. The default is 100.
+      disabled: true
+    - name: sort_by
+      value: ""
+      type: query
+      description: The fields to sort the results by. You can sort only by fields that the response includes.
+      disabled: true
+    - name: sort_dir
+      value: asc
+      type: query
+      description: The sort direction, "asc" (ascending) or "desc" (descending). The default is "asc". This parameter applies only if you send sort_by.
+      disabled: true
+    - name: expand
+      value: ""
+      type: query
+      description: The related entities to include in the response. Possible values are "company", "requestUser", "ci", "asset" and "category".
+      disabled: true
+    - name: statusClass
+      value: open
+      type: query
+      description: 'Filter by status class: `open` (active records), `closed`, or `ignore` (deleted). Each status in the account belongs to one of these classes, as configured in Settings > Customization > Fields Value Lists, with "Status" selected from the drop-down menu. When supplied, any `status` filter is ignored and the records are filtered by the statuses of the requested class. To get the active records use `statusClass=open`: `OPEN_CLASSES`, listed by the statuses index, is not a valid `status` filter value.'
+      disabled: true
+    - name: srType
+      value: ""
+      type: query
+      description: Filters by service record type. Accepts `incident`, `request`, `problem` or `change` (case-insensitive), or their numeric ids `1`, `10`, `6` and `4`. Several types can be sent comma-separated, e.g. `incident,request`. An empty value is ignored. Any other value answers 400.
+      disabled: true
+    - name: filters
+      value: ""
+      type: query
+      description: "Filter results by one or more service record fields. Send each filter as a query parameter: the field ID is the name and the value ID is the value, for example `status=19&request_user=235`. To filter by more than one value of a field, separate the values with commas, for example `status=4,5`."
+      disabled: true
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get a List of Service Records
+
+  Retrieve a paginated list of service records in your SysAid account. You can filter the list by service record fields, such as status, category, priority, assigned group, assigned Agent and creation date. The `filters` parameter shows the format of a filter.
+
+  Docs: https://developers.sysaid.com/reference/searchservicerecords

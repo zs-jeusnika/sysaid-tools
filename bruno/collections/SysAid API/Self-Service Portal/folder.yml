@@ -1,0 +1,10 @@
+info:
+  name: Self-Service Portal
+  type: folder
+  seq: 20
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getsspwidgets
+  type: text/markdown

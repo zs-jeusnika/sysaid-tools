@@ -1,0 +1,59 @@
+info:
+  name: Update the Attributes of an Action Item
+  type: http
+  seq: 8
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/workflows/:workflowId/action-items/:actionItemId/attributes"
+  headers:
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: workflowId
+      value: ""
+      type: path
+      description: The unique identifier of the workflow in SysAid. It is the ID of the SysAid service record that holds the workflow. For a Change, Problem or Request template, this service record is the template's workflow record. For the templates that SysAid ships, this record has the template's ID. A Change, Problem or Request service record holds its own copy of its template's workflow. The read operations also accept the ID of such a service record. If no workflow exists with this ID, for example for the ID of an Incident, the API returns 404.
+    - name: actionItemId
+      value: ""
+      type: path
+      description: The unique identifier of the action item in SysAid. The action item must belong to the workflow. Use GET /workflows/{workflowId} to retrieve the action items of the workflow.
+  body:
+    type: json
+    data: |-
+      {
+        "onActivationStatus": 6,
+        "onCompletionStatus": 8,
+        "notificationId": "Notify Admin that his action is required with embedded actions.",
+        "notificationMethod": "on-completion",
+        "autoComplete": true,
+        "cancelNotification": false
+      }
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update the Attributes of an Action Item
+
+  Update the attributes of an existing action item. The API changes only the fields that you include in the request body. The workflow must be a Change, Problem or Request template. SysAid uses the new attributes only in the service records that it creates from the template after this change. If the API returns 500 or 502, read the attributes before you try again. The calling user needs the permission to design workflows.
+
+  Fill in the path parameters on the Params tab.
+
+  ## Body fields
+
+  - `onActivationStatus` (integer/null): The ID of the status that SysAid gives the service record when the action item becomes active. The ID must be one of the statuses that the Workflow Designer offers for the type of the template. If the ID is not one of them, the API returns 400 with up to 20 of these statuses. The value "null" means that the action item does not change the status.
+  - `onCompletionStatus` (integer/null): The ID of the status that SysAid gives the service record when the action item is completed. The ID must be one of the statuses that the Workflow Designer offers for the type of the template. If the ID is not one of them, the API returns 400 with up to 20 of these statuses. The value "null" means that the action item does not change the status.
+  - `notificationId` (string/null): The name of the notification that SysAid sends for the action item. The name must be one of the notifications that the Workflow Designer offers for the action item. If the name is not one of them, the API returns 400 with up to 20 of these notifications. The value "null" removes the notification. Do not send "none" to remove it. If the request changes the notification without a "notificationMethod", and the action item has no moment for its notification, the moment becomes "on-active".
+  - `notificationMethod` (string): The moment when SysAid sends the notification. The value "on-active" means that SysAid sends it when the action item becomes active. The value "on-completion" means that SysAid sends it when the action item is completed. The action item must have a notification after the change.
+  - `autoComplete` (boolean): Whether the action item completes itself. An action item that requires an e-signature cannot complete itself. If you send "true" for such an action item, the API returns 409.
+  - `cancelNotification` (boolean): Whether SysAid cancels the notification that it sends when the action item's Assigned To changes. This setting does not cancel the notification that SysAid sends when the action item becomes active or is completed.
+
+  Docs: https://developers.sysaid.com/reference/updateactionitemattributes

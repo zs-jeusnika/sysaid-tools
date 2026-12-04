@@ -1,0 +1,10 @@
+info:
+  name: Templates
+  type: folder
+  seq: 23
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getsrtemplatebysrid
+  type: text/markdown

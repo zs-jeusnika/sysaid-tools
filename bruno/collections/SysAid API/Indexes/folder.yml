@@ -1,0 +1,10 @@
+info:
+  name: Indexes
+  type: folder
+  seq: 13
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getindexes
+  type: text/markdown
