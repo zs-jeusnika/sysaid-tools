@@ -2,7 +2,7 @@ namespace SysAid.Mcp.Application.Features.Users;
 
 /// <summary>
 /// End User and Agent values accepted by SysAid, per the API reference.
-/// Passwords, permission types, groups and company assignment are left out on purpose.
+/// Passwords, permission types, group membership and the company-by-name field are left out on purpose; <c>companyId</c> is supported.
 /// </summary>
 public static class UserFields
 {
