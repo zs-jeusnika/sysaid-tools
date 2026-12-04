@@ -8,12 +8,12 @@ namespace SysAid.Mcp.Contracts.Common;
 public sealed record PageDto(JsonElement Items, int Offset, int Limit, int? Total, bool HasMore, int? NextOffset)
 {
     /// <summary>
-    /// Builds a page from the returned items. When SysAid sends no total, a full page means there may be more.
+    /// Builds a page from the returned items. An empty page is the last one; without a total, a full page means there may be more.
     /// </summary>
     public static PageDto Create(JsonElement items, int offset, int limit, int? total)
     {
         int count = items.ValueKind == JsonValueKind.Array ? items.GetArrayLength() : 0;
-        bool hasMore = total is { } knownTotal ? offset + count < knownTotal : count > 0 && count >= limit;
+        bool hasMore = count > 0 && (total is { } knownTotal ? offset + count < knownTotal : count >= limit);
         return new PageDto(items, offset, limit, total, hasMore, hasMore ? offset + count : null);
     }
 }

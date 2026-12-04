@@ -9,6 +9,7 @@ public sealed class PageDtoTests
     [InlineData(3, 0, 3, 10, true, 3)]
     [InlineData(2, 8, 3, 10, false, null)]
     [InlineData(0, 0, 20, 0, false, null)]
+    [InlineData(0, 4, 20, 10, false, null)]
     public void Create_WithTotal_ExpectNextOffsetUntilTotalReached(int count, int offset, int limit, int total, bool hasMore, int? nextOffset)
     {
         PageDto page = PageDto.Create(Items(count), offset, limit, total);
