@@ -1,0 +1,10 @@
+info:
+  name: Service Records
+  type: folder
+  seq: 22
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/searchservicerecords
+  type: text/markdown

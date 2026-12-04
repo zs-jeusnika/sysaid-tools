@@ -1,0 +1,10 @@
+info:
+  name: Custom Fields
+  type: folder
+  seq: 8
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getcustomfieldsinfolist
+  type: text/markdown

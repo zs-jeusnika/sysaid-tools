@@ -1,0 +1,10 @@
+info:
+  name: Categories
+  type: folder
+  seq: 5
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getcategories
+  type: text/markdown

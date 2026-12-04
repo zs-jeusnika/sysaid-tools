@@ -1,0 +1,10 @@
+info:
+  name: Users
+  type: folder
+  seq: 24
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/searchusers
+  type: text/markdown

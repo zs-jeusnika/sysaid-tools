@@ -1,0 +1,10 @@
+info:
+  name: Queue Views
+  type: folder
+  seq: 18
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/listqueueviews
+  type: text/markdown

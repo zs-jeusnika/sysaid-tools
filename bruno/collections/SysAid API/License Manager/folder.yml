@@ -1,0 +1,10 @@
+info:
+  name: License Manager
+  type: folder
+  seq: 15
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/searchlicensemanagerapplications
+  type: text/markdown

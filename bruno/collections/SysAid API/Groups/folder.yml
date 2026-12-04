@@ -1,0 +1,10 @@
+info:
+  name: Groups
+  type: folder
+  seq: 12
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getgroups
+  type: text/markdown

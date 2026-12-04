@@ -1,0 +1,10 @@
+info:
+  name: Knowledge Base
+  type: folder
+  seq: 14
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getkbarticles
+  type: text/markdown

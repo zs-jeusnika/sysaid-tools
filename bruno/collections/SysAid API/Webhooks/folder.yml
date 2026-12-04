@@ -1,0 +1,10 @@
+info:
+  name: Webhooks
+  type: folder
+  seq: 25
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getwebhooksbyaccountid
+  type: text/markdown

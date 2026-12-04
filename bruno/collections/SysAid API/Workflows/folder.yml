@@ -1,0 +1,10 @@
+info:
+  name: Workflows
+  type: folder
+  seq: 26
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getworkflow
+  type: text/markdown

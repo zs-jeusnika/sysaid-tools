@@ -1,0 +1,10 @@
+info:
+  name: End Users
+  type: folder
+  seq: 10
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getendusers
+  type: text/markdown

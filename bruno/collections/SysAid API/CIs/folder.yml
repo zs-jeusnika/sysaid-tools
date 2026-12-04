@@ -1,0 +1,10 @@
+info:
+  name: CIs
+  type: folder
+  seq: 6
+
+docs:
+  content: |-
+    API reference:
+    https://developers.sysaid.com/reference/getcis
+  type: text/markdown
