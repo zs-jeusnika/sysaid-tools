@@ -12,7 +12,9 @@ public sealed partial class ListServiceRecordsQueryValidator : AbstractValidator
     {
         RuleFor(x => x.Limit).ValidLimit(PagingLimits.MaxServiceRecordLimit);
         RuleFor(x => x.Offset).ValidOffset();
-        RuleFor(x => x.SrTypes).AllIn("srType", ServiceRecordFields.Types);
+        RuleFor(x => x.SrTypes)
+            .Must(types => types is null || types.All(type => ServiceRecordFields.SearchTypes.Contains(type, StringComparer.OrdinalIgnoreCase)))
+            .WithMessage($"'srTypes' accepts only: {string.Join(", ", ServiceRecordFields.SearchTypes)} (names in any letter case).");
         RuleFor(x => x.Expand).AllIn("expand", ServiceRecordFields.Expand);
         RuleFor(x => x.StatusClass).OneOf("statusClass", ServiceRecordFields.StatusClasses);
         RuleFor(x => x.SortDirection).OneOf("sortDirection", ServiceRecordFields.SortDirections);

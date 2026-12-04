@@ -72,7 +72,7 @@ public sealed class SysAidApiTests : IAsyncLifetime
 
         Result<PageDto> result = await Mediator.Send(new ListServiceRecordsQuery
         {
-            SrTypes = ["incident", "request"],
+            SrTypes = ["Incident", "10"],
             Filters = new Dictionary<string, string> { ["status"] = "1,2" },
             Limit = 2,
             Offset = 4,
@@ -82,7 +82,7 @@ public sealed class SysAidApiTests : IAsyncLifetime
         Assert.Null(result.Value.Total);
         Assert.Equal(6, result.Value.NextOffset);
         string query = Assert.Single(_server.RequestsTo("GET", "service-records/search")).Query;
-        Assert.Equal("?srType=incident%2Crequest&limit=2&offset=4&status=1%2C2", query);
+        Assert.Equal("?srType=Incident%2C10&limit=2&offset=4&status=1%2C2", query);
     }
 
     [Fact]

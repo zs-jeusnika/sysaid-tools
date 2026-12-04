@@ -9,6 +9,9 @@ public static class ServiceRecordFields
 {
     public static readonly string[] Types = ["incident", "request", "problem", "change"];
 
+    /// <summary>Values of the search <c>srType</c> filter: type names in any letter case or their numeric ids.</summary>
+    public static readonly string[] SearchTypes = [.. Types, "1", "10", "6", "4"];
+
     public static readonly string[] Expand = ["company", "requestUser", "ci", "asset", "category"];
 
     public static readonly string[] StatusClasses = ["open", "closed", "ignore"];

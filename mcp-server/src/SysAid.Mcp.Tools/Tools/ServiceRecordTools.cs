@@ -29,7 +29,7 @@ public sealed class ServiceRecordTools
     [Description("Search SysAid service records (incidents, requests, problems, changes). Returns one page; use nextOffset for the next page.")]
     public async Task<CallToolResult> ListServiceRecords(
         [Description("Free text to search for.")] string? query = null,
-        [Description("Service record types: incident, request, problem, change.")] string[]? srTypes = null,
+        [Description("Service record types: incident, request, problem, change (any letter case) or their ids 1, 10, 6, 4.")] string[]? srTypes = null,
         [Description("open, closed or ignore.")] string? statusClass = null,
         [Description("Exact-match filters, SysAid field id to value id(s), e.g. {\"status\":\"1,2\",\"assignee\":\"5\"}.")] Dictionary<string, string>? filters = null,
         [Description("Field ids to return; all when omitted.")] string[]? fields = null,

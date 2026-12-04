@@ -29,7 +29,7 @@ public sealed class CategoryTools
         [Description("Top-level category name, up to 64 characters.")] string name,
         [Description("Second-level category name.")] string? subcategory = null,
         [Description("Third-level category name; needs subcategory.")] string? thirdLevelCategory = null,
-        [Description("Service record types: incident, request, problem, change. SysAid default incident and request.")] string[]? srTypes = null,
+        [Description("Service record types, lowercase: incident, request, problem, change; at least one when sent. Omit for the SysAid default incident and request.")] string[]? srTypes = null,
         CancellationToken cancellationToken = default)
     {
         var request = new CreateCategoryCommand

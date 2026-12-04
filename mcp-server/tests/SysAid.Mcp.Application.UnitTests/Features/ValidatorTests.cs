@@ -87,12 +87,34 @@ public sealed class ValidatorTests
         Assert.Equal(valid, new UpdateUserCommandValidator().Validate(command).IsValid);
     }
 
-    [Fact]
-    public void CreateCategory_SrTypeInOtherCase_ExpectInvalid()
+    [Theory]
+    [InlineData("incident", true)]
+    [InlineData("Incident", true)]
+    [InlineData("REQUEST", true)]
+    [InlineData("1", true)]
+    [InlineData("10", true)]
+    [InlineData("6", true)]
+    [InlineData("4", true)]
+    [InlineData("2", false)]
+    [InlineData("task", false)]
+    public void ListServiceRecords_SrType_ExpectNamesInAnyCaseOrIds(string srType, bool valid)
     {
-        var command = new CreateCategoryCommand { Name = "Hardware", SrTypes = ["Incident"] };
+        var query = new ListServiceRecordsQuery { SrTypes = [srType] };
 
-        Assert.False(new CreateCategoryCommandValidator().Validate(command).IsValid);
+        Assert.Equal(valid, new ListServiceRecordsQueryValidator().Validate(query).IsValid);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(new[] { "incident", "change" }, true)]
+    [InlineData(new string[0], false)]
+    [InlineData(new[] { "Incident" }, false)]
+    [InlineData(new[] { "1" }, false)]
+    public void CreateCategory_SrTypes_ExpectLowercaseEnumAndNotEmptyWhenSent(string[]? srTypes, bool valid)
+    {
+        var command = new CreateCategoryCommand { Name = "Hardware", SrTypes = srTypes };
+
+        Assert.Equal(valid, new CreateCategoryCommandValidator().Validate(command).IsValid);
     }
 
     [Fact]
