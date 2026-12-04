@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SysAid.Mcp.Application\SysAid.Mcp.Application.csproj"/>
+        <ProjectReference Include="..\..\src\SysAid.Mcp.Infrastructure\SysAid.Mcp.Infrastructure.csproj"/>
+        <!-- Built for the stdio smoke test, which runs it from its own output folder. -->
+        <ProjectReference Include="..\..\src\SysAid.Mcp.Host\SysAid.Mcp.Host.csproj" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+        <PackageReference Include="ModelContextProtocol"/>
+        <PackageReference Include="xunit"/>
+        <PackageReference Include="xunit.runner.visualstudio">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+            <_Parameter1>HostAssemblyPath</_Parameter1>
+            <_Parameter2>$(MSBuildThisFileDirectory)..\..\src\SysAid.Mcp.Host\bin\$(Configuration)\$(TargetFramework)\sysaid-mcp.dll</_Parameter2>
+        </AssemblyAttribute>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+    </ItemGroup>
+
+</Project>

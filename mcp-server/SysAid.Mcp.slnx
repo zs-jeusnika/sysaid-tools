@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SysAid.Mcp.Application.Abstractions/SysAid.Mcp.Application.Abstractions.csproj" />
+    <Project Path="src/SysAid.Mcp.Application/SysAid.Mcp.Application.csproj" />
+    <Project Path="src/SysAid.Mcp.Contracts/SysAid.Mcp.Contracts.csproj" />
+    <Project Path="src/SysAid.Mcp.Host/SysAid.Mcp.Host.csproj" />
+    <Project Path="src/SysAid.Mcp.Infrastructure/SysAid.Mcp.Infrastructure.csproj" />
+    <Project Path="src/SysAid.Mcp.Tools/SysAid.Mcp.Tools.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SysAid.Mcp.Application.UnitTests/SysAid.Mcp.Application.UnitTests.csproj" />
+    <Project Path="tests/SysAid.Mcp.IntegrationTests/SysAid.Mcp.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
