@@ -14,12 +14,12 @@ Developer tooling for working with the SysAid API. Contains a [Bruno](https://ww
    ```sh
    cp bruno/environments/sample.example.yml bruno/environments/<name>.yml
    ```
-   Set `name: <name>` in the copy. Always run requests with your copy selected, never an example: scripts write `clientId` back into the selected environment file.
+   Set `name: <name>` in the copy.
 4. In Bruno, select your environment in the **global** environment selector (it serves every collection) and fill in:
    - `accountId` — your SysAid account ID
    - `userName` / `password` — your SysAid account credentials (secret)
    - `applicationName` / `applicationDescription` — free text for the application key you're creating
-   - `tokenLifetime` — token lifetime in seconds (`0` = default 24h, max `2592000`)
+   - `tokenLifetime` — token lifetime in seconds (examples use `86400` = 24h; `0` = default 24h, max `2592000`)
 
 ## Using the Authentication Collection
 
