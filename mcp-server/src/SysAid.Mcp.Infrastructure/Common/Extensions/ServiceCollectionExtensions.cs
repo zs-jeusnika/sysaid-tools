@@ -54,17 +54,15 @@ public static class ServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddTransient<SysAidWebUiSessionHandler>();
-        services.AddHttpClient<SysAidWebUiHttpClient>((serviceProvider, client) =>
-            {
-                SysAidWebUiOptions options = serviceProvider.GetRequiredService<IOptions<SysAidWebUiOptions>>().Value;
-                client.BaseAddress = options.ResolveBaseUrl();
-                client.Timeout = options.Timeout;
-            })
+        services.TryAddSingleton<IWebUiSessionProvider, PlaywrightWebUiSessionProvider>();
+        services.AddSingleton<WebUiSessionManager>();
 
-            // The cookie is sent as a header, never stored; redirects (e.g. to the login) are reported, not followed.
+        // Session cookies are sent as a header per request, never kept in a cookie container; redirects (e.g. to the login) are not followed.
+        services.AddHttpClient(WebUiSessionManager.SessionCheckClientName, ConfigureWebUiClient)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false })
-            .AddHttpMessageHandler<SysAidWebUiSessionHandler>()
+            .RedactLoggedHeaders(_ => true);
+        services.AddHttpClient<SysAidWebUiHttpClient>(ConfigureWebUiClient)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false })
             .RedactLoggedHeaders(_ => true);
 
         services.AddTransient<IServiceRecordsApi, WebUiServiceRecordsApi>();
@@ -72,6 +70,14 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ICategoriesApi, WebUiCategoriesApi>();
         services.AddTransient<IKnowledgeBaseApi, WebUiKnowledgeBaseApi>();
         return services;
+    }
+
+    private static void ConfigureWebUiClient(IServiceProvider serviceProvider, HttpClient client)
+    {
+        SysAidWebUiOptions options = serviceProvider.GetRequiredService<IOptions<SysAidWebUiOptions>>().Value;
+        client.BaseAddress = options.ResolveBaseUrl();
+        client.Timeout = options.Timeout;
+        client.DefaultRequestHeaders.Add("X-Sysaid-Origin", "admin-ui");
     }
 
     private static void ConfigureOfficialClient(IServiceProvider serviceProvider, HttpClient client)

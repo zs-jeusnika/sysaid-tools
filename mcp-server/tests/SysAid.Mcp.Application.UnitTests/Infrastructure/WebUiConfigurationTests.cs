@@ -28,20 +28,20 @@ public sealed class WebUiConfigurationTests
     }
 
     [Theory]
-    [InlineData("https://tenant.example.com", "SESSION=a", true)]
-    [InlineData("http://localhost:5000", "SESSION=a", true)]
-    [InlineData("http://tenant.example.com", "SESSION=a", false)]
-    [InlineData("https://tenant.example.com/spaces", "SESSION=a", false)]
-    [InlineData("https://tenant.example.com", "SESSION=a\r\nX-Other: b", false)]
-    [InlineData("https://tenant.example.com", "", false)]
-    public void ValidateOptions_ExpectOnlySafeOriginsAndSingleLineCookies(string origin, string cookie, bool valid)
+    [InlineData("https://tenant.example.com", true)]
+    [InlineData("http://localhost:5000", true)]
+    [InlineData("http://tenant.example.com", false)]
+    [InlineData("https://tenant.example.com/spaces", false)]
+    [InlineData("https://tenant.example.com/?a=b", false)]
+    public void ValidateOptions_ExpectOnlyHttpsOrLoopbackOriginsWithoutPath(string origin, bool valid)
     {
-        var options = new SysAidWebUiOptions { Origin = new Uri(origin), SessionCookie = cookie };
+        Assert.Equal(valid, IsValid(new SysAidWebUiOptions { Origin = new Uri(origin) }));
+    }
 
-        bool isValid = Validator.TryValidateObject(options, new ValidationContext(options), [], validateAllProperties: true);
-
-        Assert.Equal(valid, isValid);
-        Assert.DoesNotContain(cookie.Length > 0 ? cookie : "\0", options.ToString(), StringComparison.Ordinal);
+    [Fact]
+    public void ValidateOptions_RelativeProfileDirectory_ExpectInvalid()
+    {
+        Assert.False(IsValid(new SysAidWebUiOptions { Origin = new Uri("https://tenant.example.com"), ProfileDirectory = "profile" }));
     }
 
     [Fact]
@@ -49,6 +49,9 @@ public sealed class WebUiConfigurationTests
     {
         Assert.Equal("<p dir=\"ltr\">a &lt;b&gt; &amp; c<br>d</p>", WebUiResults.Html("a <b> & c\r\nd"));
     }
+
+    private static bool IsValid(SysAidWebUiOptions options)
+        => Validator.TryValidateObject(options, new ValidationContext(options), [], validateAllProperties: true);
 
     private static IConfiguration Configuration(string? mode) => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?> { ["SysAid:Mode"] = mode })

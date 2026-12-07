@@ -13,6 +13,16 @@ public static class ErrorResponseCodes
     public const string AuthenticationFailed = "authentication.failed";
 
     /// <summary>
+    /// WebUi mode: the user has to complete the SysAid sign-in in the browser window.
+    /// </summary>
+    public const string SignInRequired = "authentication.sign.in.required";
+
+    /// <summary>
+    /// WebUi mode: no browser could be started for the sign-in.
+    /// </summary>
+    public const string BrowserUnavailable = "browser.unavailable";
+
+    /// <summary>
     /// The SysAid user is not allowed to do this (HTTP 403).
     /// </summary>
     public const string PermissionDenied = "permission.denied";

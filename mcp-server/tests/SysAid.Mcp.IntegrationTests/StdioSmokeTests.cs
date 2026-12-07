@@ -46,10 +46,10 @@ public sealed class StdioSmokeTests
     }
 
     [Fact]
-    public async Task Server_WebUiMode_ExpectExperimentalSubsetAndWorkingCall()
+    public async Task Server_WebUiMode_ExpectExperimentalSubsetAndCallAnsweredWithoutBrowser()
     {
         await using FakeSysAidServer sysAid = await FakeSysAidServer.StartAsync(FakeSysAidServer.WebUiPrefix);
-        sysAid.Respond("GET", "category/dictionary", 200, """{"values":[{"id":1,"value":"Hardware"}]}""");
+        string profile = Path.Combine(Path.GetTempPath(), $"sysaid-mcp-smoke-{Guid.NewGuid():N}");
 
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
@@ -60,21 +60,23 @@ public sealed class StdioSmokeTests
             {
                 ["SysAid__Mode"] = "WebUi",
                 ["SysAid__WebUi__Origin"] = sysAid.Origin.ToString(),
-                ["SysAid__WebUi__SessionCookie"] = "SESSION=test",
+                ["SysAid__WebUi__ProfileDirectory"] = profile,
             },
         });
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await using McpClient client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
 
         IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
-        CallToolResult result = await client.CallToolAsync("get_categories", cancellationToken: timeout.Token);
+        var arguments = new Dictionary<string, object?> { ["expand"] = new[] { "category" } };
+        CallToolResult result = await client.CallToolAsync("list_service_records", arguments, cancellationToken: timeout.Token);
 
         Assert.Equal(12, tools.Count);
         Assert.DoesNotContain(tools, tool => tool.Name.Contains("kb", StringComparison.Ordinal) || tool.Name == "create_category");
         Assert.All(tools, tool => Assert.StartsWith("[WebUi mode: experimental.", tool.Description, StringComparison.Ordinal));
-        Assert.NotEqual(true, result.IsError);
-        Assert.Contains("Hardware", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text, StringComparison.Ordinal);
-        Assert.Equal("SESSION=test", Assert.Single(sysAid.RequestsTo("GET", "category/dictionary")).Cookie);
+        Assert.True(result.IsError);
+        Assert.Contains("not supported in WebUi mode", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text, StringComparison.Ordinal);
+        Assert.Empty(sysAid.Requests);
+        Assert.False(Directory.Exists(profile));
     }
 
     private static string HostAssemblyPath()

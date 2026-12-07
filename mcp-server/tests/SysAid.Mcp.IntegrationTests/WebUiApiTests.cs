@@ -2,6 +2,7 @@ using System.Text.Json;
 using Mediator;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SysAid.Mcp.Application.Common.Extensions;
 using SysAid.Mcp.Contracts;
@@ -12,6 +13,7 @@ using SysAid.Mcp.Contracts.Results;
 using SysAid.Mcp.Contracts.ServiceRecords;
 using SysAid.Mcp.Contracts.Users;
 using SysAid.Mcp.Infrastructure.Common.Extensions;
+using SysAid.Mcp.Infrastructure.WebUi;
 using SysAid.Mcp.IntegrationTests.Fakes;
 
 namespace SysAid.Mcp.IntegrationTests;
@@ -36,7 +38,6 @@ public sealed class WebUiApiTests : IAsyncLifetime
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["SysAid:WebUi:Origin"] = _server.Origin.ToString(),
-                ["SysAid:WebUi:SessionCookie"] = Cookie,
             })
             .Build();
         _services = new ServiceCollection()
@@ -44,6 +45,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
             .AddLogging(logging => logging.AddProvider(_logs).SetMinimumLevel(LogLevel.Trace))
             .AddApplicationServices()
             .AddInfrastructureServices(SysAidMode.WebUi)
+            .Replace(ServiceDescriptor.Singleton<IWebUiSessionProvider>(new FakeWebUiSessionProvider(Cookie)))
             .BuildServiceProvider();
     }
 
@@ -120,7 +122,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
         Assert.True(result.IsSuccess);
         Assert.Equal(5, result.Value.Data.GetProperty("version").GetInt32());
         Assert.Equal(
-            ["GET permission/ticket/edit/42", "GET authentication/users/me", "POST lockTicket", "GET sr/42", "PATCH sr", "POST unlockTicket"],
+            ["GET authentication/isAuthenticated", "GET permission/ticket/edit/42", "GET authentication/users/me", "POST lockTicket", "GET sr/42", "PATCH sr", "POST unlockTicket"],
             _server.Requests.Select(request => $"{request.Method} {request.Path}"));
         Assert.Equal(
             """{"id":42,"requestParams":{"description":"\u003Cp dir=\u0022ltr\u0022\u003Ea \u0026lt; b\u003Cbr\u003Enext\u003C/p\u003E","assignee":"none"}}""",
@@ -136,7 +138,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
         Result<EntityDto> result = await Mediator.Send(StatusUpdate(version: 4));
 
         Assert.Equal(ErrorResponseCodes.PermissionDenied, result.Error?.Code);
-        Assert.Single(_server.Requests);
+        Assert.Empty(_server.RequestsTo("POST", "lockTicket"));
     }
 
     [Fact]
@@ -328,9 +330,9 @@ public sealed class WebUiApiTests : IAsyncLifetime
 
     [Theory]
     [InlineData(500, """{"message":"Internal server error (reference 0f8fad5b-d9cb-469f-a165-70867728950e)","httpStatus":"INTERNAL_SERVER_ERROR"}""", "text/plain", ErrorResponseCodes.UpstreamUnavailable)]
-    [InlineData(302, null, "text/plain", ErrorResponseCodes.AuthenticationFailed)]
-    [InlineData(401, null, "text/plain", ErrorResponseCodes.AuthenticationFailed)]
-    [InlineData(200, "<html>Sign in</html>", "text/html", ErrorResponseCodes.AuthenticationFailed)]
+    [InlineData(302, null, "text/plain", ErrorResponseCodes.SignInRequired)]
+    [InlineData(401, null, "text/plain", ErrorResponseCodes.SignInRequired)]
+    [InlineData(200, "<html>Sign in</html>", "text/html", ErrorResponseCodes.SignInRequired)]
     public async Task AnyCall_WebUiFailure_ExpectMappedErrorWithoutSessionDetails(int status, string? content, string contentType, string code)
     {
         _server.Respond("GET", "category/dictionary", status, content, contentType);

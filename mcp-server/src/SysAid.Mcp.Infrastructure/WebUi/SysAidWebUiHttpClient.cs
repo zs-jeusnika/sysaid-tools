@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using SysAid.Mcp.Contracts;
 using SysAid.Mcp.Contracts.Results;
 using SysAid.Mcp.Infrastructure.SysAid;
@@ -12,38 +11,35 @@ using SysAid.Mcp.Infrastructure.SysAid;
 namespace SysAid.Mcp.Infrastructure.WebUi;
 
 /// <summary>
-/// Sends requests to the SysAid Spaces web UI API and turns responses into results.
-/// Error details are limited to the status and SysAid's reference id; free-form SysAid messages are never returned,
-/// and a reference id that overlaps any part of the session cookie is left out.
+/// Sends requests to the SysAid Spaces web UI API with the signed-in session and turns responses into results.
+/// A rejected session is renewed once. Error details are limited to the status and SysAid's reference id;
+/// free-form SysAid messages are never returned, and a reference id that overlaps the session cookies is left out.
 /// </summary>
 public sealed partial class SysAidWebUiHttpClient
 {
-    private const string SessionHint = "The web UI session may have expired: sign in to SysAid in a browser and supply a fresh session cookie.";
-
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
     private readonly HttpClient _httpClient;
+    private readonly WebUiSessionManager _sessions;
     private readonly ILogger<SysAidWebUiHttpClient> _logger;
-    private readonly IReadOnlyList<string> _secrets;
 
-    public SysAidWebUiHttpClient(HttpClient httpClient, IOptions<SysAidWebUiOptions> options, ILogger<SysAidWebUiHttpClient> logger)
+    public SysAidWebUiHttpClient(HttpClient httpClient, WebUiSessionManager sessions, ILogger<SysAidWebUiHttpClient> logger)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(logger);
         _httpClient = httpClient;
+        _sessions = sessions;
         _logger = logger;
-        _secrets = SecretsOf(options.Value.SessionCookie);
     }
 
     /// <summary>
-    /// Tells whether <paramref name="text"/> overlaps the session cookie: contains it or any cookie name or value, or is contained in one.
+    /// Tells whether <paramref name="text"/> overlaps the session cookies: contains any cookie name or value, or is contained in one.
     /// </summary>
-    public bool OverlapsSessionCookie(string text)
-        => Overlaps(_secrets, text);
+    public bool OverlapsSessionCookie(string text) => _sessions.OverlapsSession(text);
 
     public Task<Result<JsonElement>> GetAsync(string path, QueryString? query, CancellationToken cancellationToken)
         => SendAsync(HttpMethod.Get, query?.AppendTo(path) ?? path, body: null, cancellationToken);
@@ -51,59 +47,74 @@ public sealed partial class SysAidWebUiHttpClient
     public async Task<Result<JsonElement>> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(method);
-        using var request = new HttpRequestMessage(method, path);
-        if (body is not null)
+        string? json = body is null ? null : JsonSerializer.Serialize(body, SerializerOptions);
+        for (int attempt = 1; ; attempt++)
         {
-            request.Content = new StringContent(JsonSerializer.Serialize(body, SerializerOptions), Encoding.UTF8, "application/json");
-        }
-
-        try
-        {
-            using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            string content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            LogResponse(method.Method, path, (int)response.StatusCode);
-
-            if (!response.IsSuccessStatusCode)
+            Result<WebUiSession> session = await _sessions.GetSessionAsync(cancellationToken).ConfigureAwait(false);
+            if (session.IsFailed)
             {
-                return Result<JsonElement>.Failure(MapError(response.StatusCode, content, _secrets));
+                return Result<JsonElement>.Failure(session.Error);
             }
 
-            // A login page instead of JSON means the session is no longer valid.
-            if (response.Content.Headers.ContentType?.MediaType is "text/html")
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.TryAddWithoutValidation("Cookie", session.Value.CookieHeader);
+            if (json is not null)
             {
-                return Result.Failure<JsonElement>(ErrorResponseCodes.AuthenticationFailed, "SysAid answered with a web page instead of data. " + SessionHint);
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
             }
 
-            using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(content) ? "null" : content);
-            return Result.Success(document.RootElement.Clone());
-        }
-        catch (JsonException)
-        {
-            return Result.Failure<JsonElement>(ErrorResponseCodes.UpstreamUnavailable, "The SysAid web UI API returned a response that is not valid JSON.");
-        }
-        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            LogUnreachable(ex, method.Method, path);
-            return Result.Failure<JsonElement>(ErrorResponseCodes.UpstreamUnavailable, "SysAid could not be reached or did not answer in time.");
+            try
+            {
+                using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                string content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                LogResponse(method.Method, path, (int)response.StatusCode);
+
+                if (IsSignedOut(response))
+                {
+                    _sessions.Invalidate(session.Value);
+                    if (attempt == 1)
+                    {
+                        LogSessionRejected();
+                        continue;
+                    }
+
+                    return Result.Failure<JsonElement>(
+                        ErrorResponseCodes.SignInRequired,
+                        "SysAid did not accept the web UI session, even after signing in again. Call the tool again to sign in.");
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return Result<JsonElement>.Failure(MapError(response.StatusCode, content, session.Value));
+                }
+
+                using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(content) ? "null" : content);
+                return Result.Success(document.RootElement.Clone());
+            }
+            catch (JsonException)
+            {
+                return Result.Failure<JsonElement>(ErrorResponseCodes.UpstreamUnavailable, "The SysAid web UI API returned a response that is not valid JSON.");
+            }
+            catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                LogUnreachable(ex, method.Method, path);
+                return Result.Failure<JsonElement>(ErrorResponseCodes.UpstreamUnavailable, "SysAid could not be reached or did not answer in time.");
+            }
         }
     }
 
-    private static IReadOnlyList<string> SecretsOf(string cookie)
-        => cookie.Split([';', '='], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Append(cookie.Trim())
-            .Where(secret => secret.Length > 0)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
+    // A redirect, a 401 or a web page (the login) instead of data means the session is no longer valid.
+    private static bool IsSignedOut(HttpResponseMessage response)
+        => (int)response.StatusCode is >= 300 and < 400
+            || response.StatusCode == HttpStatusCode.Unauthorized
+            || (response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType is "text/html");
 
-    private static bool Overlaps(IReadOnlyList<string> secrets, string text)
-        => secrets.Any(secret => text.Contains(secret, StringComparison.Ordinal) || secret.Contains(text, StringComparison.Ordinal));
-
-    private static Error MapError(HttpStatusCode statusCode, string content, IReadOnlyList<string> secrets)
+    private static Error MapError(HttpStatusCode statusCode, string content, WebUiSession session)
     {
         int status = (int)statusCode;
         string? message = ReadMessage(content);
         string? reference = message is null ? null : ReferenceId().Match(message) is { Success: true } match ? match.Groups[1].Value : null;
-        if (reference is not null && Overlaps(secrets, reference))
+        if (reference is not null && session.Overlaps(reference))
         {
             reference = null;
         }
@@ -112,15 +123,12 @@ public sealed partial class SysAidWebUiHttpClient
 
         return statusCode switch
         {
-            _ when status is >= 300 and < 400 => new Error(ErrorResponseCodes.AuthenticationFailed, "SysAid redirected the request, probably to its login. " + SessionHint, detail),
-            HttpStatusCode.Unauthorized => new Error(ErrorResponseCodes.AuthenticationFailed, "SysAid did not accept the web UI session. " + SessionHint, detail),
             HttpStatusCode.Forbidden => new Error(
                 ErrorResponseCodes.PermissionDenied,
                 "The signed-in SysAid user is not allowed to do this, or the session is no longer valid.",
                 detail),
             HttpStatusCode.NotFound => new Error(ErrorResponseCodes.ResourceNotFound, "SysAid did not find the resource.", detail),
             HttpStatusCode.Conflict => new Error(ErrorResponseCodes.ResourceConflict, "SysAid reported a conflict. Read the record again and retry.", detail),
-
             HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity => new Error(
                 ErrorResponseCodes.RequestRejected,
                 "SysAid rejected the request content. Its message is not passed on, as it may echo request headers; check the tool's WebUi notes for the supported fields.",
@@ -155,6 +163,9 @@ public sealed partial class SysAidWebUiHttpClient
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "SysAid web UI {Method} {Path} returned {StatusCode}.")]
     private partial void LogResponse(string method, string path, int statusCode);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "SysAid rejected the web UI session; signing in again.")]
+    private partial void LogSessionRejected();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "SysAid web UI {Method} {Path} could not be completed.")]
     private partial void LogUnreachable(Exception exception, string method, string path);

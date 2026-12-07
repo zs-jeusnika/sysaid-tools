@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace SysAid.Mcp.Infrastructure.WebUi;
 
 /// <summary>
-/// The SysAid Spaces tenant and the signed-in user's session cookie (configuration section <c>SysAid:WebUi</c>).
+/// The SysAid Spaces tenant and the browser used to sign in to it (configuration section <c>SysAid:WebUi</c>).
 /// </summary>
 public sealed class SysAidWebUiOptions : IValidatableObject
 {
@@ -13,12 +13,28 @@ public sealed class SysAidWebUiOptions : IValidatableObject
     [Required]
     public Uri? Origin { get; set; }
 
-    /// <summary>The <c>Cookie</c> header value of a signed-in browser session. A secret.</summary>
+    /// <summary>The browser profile that keeps the sign-in (and live session cookies) between runs.</summary>
     [Required]
-    public string SessionCookie { get; set; } = string.Empty;
+    public string ProfileDirectory { get; set; } = DefaultProfileDirectory();
+
+    /// <summary>The Playwright browser channel, e.g. <c>chrome</c> or <c>msedge</c>; Playwright's own Chromium is the fallback.</summary>
+    [Required]
+    public string BrowserChannel { get; set; } = "chrome";
 
     [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long the hidden browser may take to sign in without the user.</summary>
+    [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
+    public TimeSpan SilentSignInTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a tool call waits for the user to sign in in the browser window before it returns "sign-in required".</summary>
+    [Range(typeof(TimeSpan), "00:00:00.010", "00:10:00")]
+    public TimeSpan SignInWait { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long the browser window stays open for the user to sign in.</summary>
+    [Range(typeof(TimeSpan), "00:00:01", "01:00:00")]
+    public TimeSpan SignInTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
     public Uri ResolveBaseUrl() => new(Origin!, "/spaces/api/");
 
@@ -31,15 +47,18 @@ public sealed class SysAidWebUiOptions : IValidatableObject
                 [nameof(Origin)]);
         }
 
-        if (SessionCookie.Contains('\r', StringComparison.Ordinal) || SessionCookie.Contains('\n', StringComparison.Ordinal))
+        if (!string.IsNullOrEmpty(ProfileDirectory) && !Path.IsPathFullyQualified(ProfileDirectory))
         {
-            yield return new ValidationResult("SysAid:WebUi:SessionCookie must be a single line.", [nameof(SessionCookie)]);
+            yield return new ValidationResult("SysAid:WebUi:ProfileDirectory must be an absolute path.", [nameof(ProfileDirectory)]);
         }
     }
 
     public override string ToString() => $"SysAid web UI at '{Origin}'";
 
-    // The session cookie must not travel in clear text; plain http is accepted for loopback only (local test servers).
+    private static string DefaultProfileDirectory()
+        => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "sysaid-mcp", "browser-profile");
+
+    // Session cookies must not travel in clear text; plain http is accepted for loopback only (local test servers).
     private static bool IsValidOrigin(Uri origin)
         => origin.IsAbsoluteUri
             && (origin.Scheme == Uri.UriSchemeHttps || (origin.Scheme == Uri.UriSchemeHttp && origin.IsLoopback))
