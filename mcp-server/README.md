@@ -70,7 +70,7 @@ Differences, also stated in each tool's description:
 - `update_service_record`: incidents only; status, description, assignedGroup and assignee. Writes check the edit permission and lock the record while they run.
 - `add_service_record_note`: no `sendNotification`.
 - Users and categories come back in the web UI's own shape; user lists have no `total`.
-- SysAid server errors return its `reference` id, to quote to an administrator.
+- SysAid error messages are not passed on, as they may echo the session; server errors return only its `reference` id, to quote to an administrator.
 
 ## Structure
 
