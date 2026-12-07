@@ -39,7 +39,7 @@ public sealed class SysAidApiTests : IAsyncLifetime
             .AddSingleton(configuration)
             .AddLogging()
             .AddApplicationServices()
-            .AddInfrastructureServices()
+            .AddInfrastructureServices(SysAidMode.OfficialApi)
             .BuildServiceProvider();
     }
 

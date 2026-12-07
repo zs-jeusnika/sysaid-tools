@@ -43,6 +43,11 @@ public static class ErrorResponseCodes
     public const string UpstreamUnavailable = "upstream.unavailable";
 
     /// <summary>
+    /// The selected SysAid mode cannot do this.
+    /// </summary>
+    public const string NotSupported = "operation.not.supported";
+
+    /// <summary>
     /// Unexpected error inside the MCP server.
     /// </summary>
     public const string InternalError = "internal.error";
