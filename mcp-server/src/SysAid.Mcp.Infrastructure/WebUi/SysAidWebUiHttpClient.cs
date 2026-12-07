@@ -36,11 +36,6 @@ public sealed partial class SysAidWebUiHttpClient
         _logger = logger;
     }
 
-    /// <summary>
-    /// Tells whether <paramref name="text"/> overlaps the session cookies: contains any cookie name or value, or is contained in one.
-    /// </summary>
-    public bool OverlapsSessionCookie(string text) => _sessions.OverlapsSession(text);
-
     public Task<Result<JsonElement>> GetAsync(string path, QueryString? query, CancellationToken cancellationToken)
         => SendAsync(HttpMethod.Get, query?.AppendTo(path) ?? path, body: null, cancellationToken);
 

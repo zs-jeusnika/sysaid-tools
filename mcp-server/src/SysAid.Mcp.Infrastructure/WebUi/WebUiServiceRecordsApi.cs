@@ -425,10 +425,7 @@ public sealed partial class WebUiServiceRecordsApi : IServiceRecordsApi
 
         if (!locked.Value.TryGetProperty("status", out JsonElement status) || status.ValueKind != JsonValueKind.True)
         {
-            string holder = locked.Value.TryGetProperty("lockingUsername", out JsonElement user) && user.ValueKind == JsonValueKind.String && user.GetString() is { Length: > 0 } name && !_client.OverlapsSessionCookie(name)
-                ? $" by {name}"
-                : string.Empty;
-            return Result.Failure<JsonElement>(ErrorResponseCodes.ResourceConflict, $"Service record {Id(id)} is locked{holder} for editing. Retry when it is released.");
+            return Result.Failure<JsonElement>(ErrorResponseCodes.ResourceConflict, $"Service record {Id(id)} is locked for editing by someone else. Retry when it is released.");
         }
 
         try

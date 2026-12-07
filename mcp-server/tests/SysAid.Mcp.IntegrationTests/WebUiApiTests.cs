@@ -172,7 +172,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UpdateServiceRecord_LockedByOther_ExpectConflictNamingHolder()
+    public async Task UpdateServiceRecord_LockedByOther_ExpectFixedConflictWithoutHolder()
     {
         _server.Respond("GET", "permission/ticket/edit/42", 200, "true")
             .Respond("GET", "authentication/users/me", 200, """{"sysaidUser":{"userName":"DOMAIN\\jdoe"}}""")
@@ -181,7 +181,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
         Result<EntityDto> result = await Mediator.Send(StatusUpdate(version: 4));
 
         Assert.Equal(ErrorResponseCodes.ResourceConflict, result.Error?.Code);
-        Assert.Contains("DOMAIN\\other", result.Error?.Message, StringComparison.Ordinal);
+        Assert.Equal("Service record 42 is locked for editing by someone else. Retry when it is released.", result.Error?.Message);
         Assert.Empty(_server.RequestsTo("PATCH", "sr"));
         Assert.Empty(_server.RequestsTo("POST", "unlockTicket"));
     }
@@ -376,18 +376,6 @@ public sealed class WebUiApiTests : IAsyncLifetime
 
         Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, result.Error?.Code);
         Assert.Equal("SysAid returned 500.", result.Error?.MoreInformation);
-    }
-
-    [Fact]
-    public async Task UpdateServiceRecord_LockHolderOverlapsCookie_ExpectHolderOmitted()
-    {
-        _server.Respond("GET", "permission/ticket/edit/42", 200, "true")
-            .Respond("GET", "authentication/users/me", 200, """{"sysaidUser":{"userName":"DOMAIN\\jdoe"}}""")
-            .Respond("POST", "lockTicket", 200, """{"status":false,"lockingUsername":"node1"}""");
-
-        Result<EntityDto> result = await Mediator.Send(StatusUpdate(version: 4));
-
-        Assert.Equal("Service record 42 is locked for editing. Retry when it is released.", result.Error?.Message);
     }
 
     private static UpdateServiceRecordCommand StatusUpdate(int version) => new()
