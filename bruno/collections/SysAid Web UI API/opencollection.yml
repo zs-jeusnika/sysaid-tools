@@ -20,11 +20,19 @@ docs:
 
     The API uses the session of a signed-in browser, not an access token. Every request sends the `sessionCookie` secret as the `Cookie` header and `X-Sysaid-Origin: admin-ui`.
 
-    1. Sign in to SysAid Spaces in your browser.
-    2. Open the developer tools, Network tab, and select any request to `/spaces/api/`.
-    3. Copy the value of its `Cookie` request header (it includes the HttpOnly session cookie and `SERVERID`) into `sessionCookie`.
+    1. Copy `environments/sample.example.yml` to a local environment (for example `environments/local.yml`), set `accountId` and select that environment.
+    2. Sign in to SysAid Spaces in your browser.
+    3. Open the developer tools, Network tab, and select any request to `/spaces/api/`.
+    4. Copy the value of its `Cookie` request header (it includes the HttpOnly session cookie and `SERVERID`) into `sessionCookie`.
 
-    Repeat when the session expires. Errors, including malformed bodies, mostly come back as HTTP 500 without detail.
+    Repeat steps 2-4 when the session expires. Errors, including malformed bodies, mostly come back as HTTP 500 without detail.
+
+    ## Not included
+
+    - `GET journeyAuditLog/{id}/{type}/...` (ticket history entries): the full path was not captured.
+    - `POST newSrFieldUpdate` (fills dependent fields on the create form): the request body was not captured; "Update a Ticket" does not need it.
+
+    These can be added once their capture details exist. Calls known only from the client source are also left out.
   type: text/markdown
 
 bundled: false
