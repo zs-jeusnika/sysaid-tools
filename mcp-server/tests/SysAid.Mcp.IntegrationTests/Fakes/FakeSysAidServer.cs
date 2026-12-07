@@ -22,6 +22,7 @@ public sealed class FakeSysAidServer : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly string _prefix;
     private readonly ConcurrentDictionary<string, ConcurrentQueue<FakeResponse>> _responses = new();
+    private readonly CancellationTokenSource _stopping = new();
     private int _tokenCount;
 
     private FakeSysAidServer(WebApplication app, string prefix)
@@ -36,6 +37,13 @@ public sealed class FakeSysAidServer : IAsyncDisposable
     public Uri BaseUrl { get; private set; } = null!;
 
     public Uri Origin { get; private set; } = null!;
+
+    /// <summary>The page served outside the API prefix; by default it sets a session cookie as if signed in.</summary>
+    public string SignInPage { get; set; } = "<html><body>Signed in</body></html>";
+
+    public bool SignInPageSetsCookie { get; set; } = true;
+
+    public bool StallSignInPage { get; set; }
 
     /// <summary>
     /// Starts the fake on a free local port, answering under <paramref name="prefix"/>: the official API's or the web UI API's.
@@ -62,21 +70,45 @@ public sealed class FakeSysAidServer : IAsyncDisposable
         return this;
     }
 
+    /// <summary>
+    /// Never answers <paramref name="method"/> <paramref name="path"/>, like a hung server.
+    /// </summary>
+    public FakeSysAidServer Stall(string method, string path)
+    {
+        _responses.GetOrAdd(Key(method, path), _ => new ConcurrentQueue<FakeResponse>()).Enqueue(new FakeResponse(0, null, string.Empty, Stall: true));
+        return this;
+    }
+
     public RecordedRequest[] RequestsTo(string method, string path)
         => Requests.Where(request => request.Method == method && request.Path == path).ToArray();
 
-    public ValueTask DisposeAsync() => _app.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _stopping.CancelAsync();
+        await _app.DisposeAsync();
+        _stopping.Dispose();
+    }
 
     private static string Key(string method, string path) => $"{method} {path}";
 
     private async Task HandleAsync(HttpContext context)
     {
-        // Outside the API: a stand-in sign-in page that sets a session cookie, for the opt-in browser test.
+        // Outside the API: a stand-in sign-in page, for the opt-in browser tests.
         if (!context.Request.Path.StartsWithSegments(_prefix.TrimEnd('/'), StringComparison.Ordinal))
         {
-            context.Response.Headers.SetCookie = "SESSION=browser-test; Path=/; HttpOnly";
+            if (StallSignInPage)
+            {
+                await StallAsync(context);
+                return;
+            }
+
+            if (SignInPageSetsCookie)
+            {
+                context.Response.Headers.SetCookie = "SESSION=browser-test; Path=/; HttpOnly";
+            }
+
             context.Response.ContentType = "text/html";
-            await context.Response.WriteAsync("<html><body>Signed in</body></html>");
+            await context.Response.WriteAsync(SignInPage);
             return;
         }
 
@@ -101,12 +133,24 @@ public sealed class FakeSysAidServer : IAsyncDisposable
                 _ => new FakeResponse(404, """{"statusCode":404,"message":"Not found"}""", "application/json"),
             };
 
+        if (response.Stall)
+        {
+            await StallAsync(context);
+            return;
+        }
+
         context.Response.StatusCode = response.Status;
         if (response.Json is not null)
         {
             context.Response.ContentType = response.ContentType;
             await context.Response.WriteAsync(response.Json);
         }
+    }
+
+    private async Task StallAsync(HttpContext context)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, _stopping.Token);
+        await Task.Delay(Timeout.Infinite, stop.Token).ContinueWith(_ => { }, TaskScheduler.Default);
     }
 
     private FakeResponse? NextResponse(string method, string path)
@@ -126,5 +170,5 @@ public sealed class FakeSysAidServer : IAsyncDisposable
 
     public sealed record RecordedRequest(string Method, string Path, string Query, string Body, string Authorization, string AccountHeader, string Cookie, string OriginHeader);
 
-    private sealed record FakeResponse(int Status, string? Json, string ContentType);
+    private sealed record FakeResponse(int Status, string? Json, string ContentType, bool Stall = false);
 }
