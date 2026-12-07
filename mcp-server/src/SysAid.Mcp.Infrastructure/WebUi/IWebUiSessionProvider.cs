@@ -8,8 +8,14 @@ namespace SysAid.Mcp.Infrastructure.WebUi;
 public interface IWebUiSessionProvider
 {
     /// <summary>
-    /// Signs in without showing anything, using what the browser profile remembers.
-    /// Fails with <c>authentication.sign.in.required</c> when the user has to sign in.
+    /// True until a sign-in has completed with this browser profile.
+    /// </summary>
+    bool IsFirstUse { get; }
+
+    /// <summary>
+    /// Signs in without showing anything, using what the browser profile remembers. Fails with
+    /// <c>authentication.sign.in.required</c> only when a sign-in page waiting for the user was seen,
+    /// and with <c>upstream.unavailable</c> when the sign-in did not finish in time.
     /// </summary>
     Task<Result<WebUiSession>> SignInSilentlyAsync(CancellationToken cancellationToken);
 

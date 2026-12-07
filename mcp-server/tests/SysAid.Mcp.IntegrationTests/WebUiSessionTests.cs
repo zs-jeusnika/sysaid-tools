@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Mediator;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +15,7 @@ using SysAid.Mcp.IntegrationTests.Fakes;
 namespace SysAid.Mcp.IntegrationTests;
 
 /// <summary>
-/// The WebUi session flow with a fake browser: silent sign-in, renewal, interactive sign-in and its timeout.
+/// The WebUi session flow with a fake browser: first use, silent sign-in and renewal, interactive sign-in, timeouts and stalls.
 /// </summary>
 public sealed class WebUiSessionTests : IAsyncLifetime
 {
@@ -34,6 +35,8 @@ public sealed class WebUiSessionTests : IAsyncLifetime
             {
                 ["SysAid:WebUi:Origin"] = _server.Origin.ToString(),
                 ["SysAid:WebUi:SignInWait"] = "00:00:00.200",
+                ["SysAid:WebUi:SilentSignInTimeout"] = "00:00:01",
+                ["SysAid:WebUi:Timeout"] = "00:00:01",
             })
             .Build();
         _services = new ServiceCollection()
@@ -139,15 +142,74 @@ public sealed class WebUiSessionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SilentSessionNotAuthenticated_ExpectInteractiveSignIn()
+    public async Task SilentSessionNotAuthenticated_ExpectAuthenticationFailedWithoutWindow()
     {
         _server.Respond("GET", "authentication/isAuthenticated", 200, "false");
 
         Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
 
-        Assert.Equal(ErrorResponseCodes.SignInRequired, result.Error?.Code);
-        Assert.Equal(1, _browser.InteractiveCalls);
+        Assert.Equal(ErrorResponseCodes.AuthenticationFailed, result.Error?.Code);
+        Assert.Equal(0, _browser.InteractiveCalls);
         Assert.Empty(_server.RequestsTo("GET", "category/dictionary"));
+    }
+
+    [Fact]
+    public async Task FirstUse_ExpectWindowWithoutSilentAttempt()
+    {
+        _browser.IsFirstUse = true;
+
+        Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
+
+        Assert.Equal(ErrorResponseCodes.SignInRequired, result.Error?.Code);
+        Assert.Contains("browser window", result.Error?.Message, StringComparison.Ordinal);
+        Assert.Equal(0, _browser.SilentCalls);
+        Assert.Equal(1, _browser.InteractiveCalls);
+    }
+
+    [Fact]
+    public async Task SilentTimedOut_ExpectUnavailableWithoutWindow()
+    {
+        _browser.ClearSilent().SilentlyReturn(Result.Failure<WebUiSession>(ErrorResponseCodes.UpstreamUnavailable, "Signing in did not finish in time."));
+
+        Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
+
+        Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, result.Error?.Code);
+        Assert.Equal(0, _browser.InteractiveCalls);
+    }
+
+    [Fact]
+    public async Task SilentStalled_ExpectEachCallUnavailableWithinItsOwnWait()
+    {
+        _browser.ClearSilent().SilentlyReturn(() => new TaskCompletionSource<Result<WebUiSession>>().Task);
+
+        var first = Stopwatch.StartNew();
+        Task<Result<EntityDto>> firstCall = Mediator.Send(new GetCategoriesQuery()).AsTask();
+        await Task.Delay(500);
+        var second = Stopwatch.StartNew();
+        Result<EntityDto> secondResult = await Mediator.Send(new GetCategoriesQuery());
+        second.Stop();
+        Result<EntityDto> firstResult = await firstCall;
+        first.Stop();
+
+        Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, firstResult.Error?.Code);
+        Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, secondResult.Error?.Code);
+        Assert.InRange(first.Elapsed, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(2));
+        Assert.InRange(second.Elapsed, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(2));
+        Assert.Equal(1, _browser.SilentCalls);
+        Assert.Equal(0, _browser.InteractiveCalls);
+    }
+
+    [Fact]
+    public async Task VerificationStalled_ExpectUnavailableWithinTimeout()
+    {
+        _server.Stall("GET", "authentication/isAuthenticated");
+
+        var elapsed = Stopwatch.StartNew();
+        Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
+
+        Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, result.Error?.Code);
+        Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(3), $"took {elapsed.Elapsed}");
+        Assert.Equal(0, _browser.InteractiveCalls);
     }
 
     [Fact]

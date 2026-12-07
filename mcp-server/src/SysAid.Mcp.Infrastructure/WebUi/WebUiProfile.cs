@@ -7,6 +7,8 @@ public static class WebUiProfile
 {
     private const string LockFileName = "sysaid-mcp.lock";
 
+    private const string SignedInFileName = "sysaid-mcp.signed-in";
+
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
     /// <summary>
@@ -39,4 +41,14 @@ public static class WebUiProfile
             return null;
         }
     }
+
+    /// <summary>
+    /// Tells whether a sign-in has completed with this profile.
+    /// </summary>
+    public static bool HasSignedIn(string directory) => File.Exists(Path.Combine(directory, SignedInFileName));
+
+    /// <summary>
+    /// Records that a sign-in has completed with this profile.
+    /// </summary>
+    public static void MarkSignedIn(string directory) => File.WriteAllText(Path.Combine(directory, SignedInFileName), string.Empty);
 }

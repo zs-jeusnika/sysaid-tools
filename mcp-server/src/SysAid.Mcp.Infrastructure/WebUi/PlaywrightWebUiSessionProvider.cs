@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
@@ -12,7 +13,13 @@ namespace SysAid.Mcp.Infrastructure.WebUi;
 /// </summary>
 public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvider
 {
+    private const string UserInputSelector =
+        "input:not([type=hidden]):visible, textarea:visible, select:visible, button:visible, [role=button]:visible";
+
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+
+    // A page that stays put this long and asks for input waits for the user; redirect and auto-post pages move on sooner.
+    private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(2);
 
     private readonly SysAidWebUiOptions _options;
     private readonly ILogger<PlaywrightWebUiSessionProvider> _logger;
@@ -28,63 +35,110 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
         _logger = logger;
     }
 
+    public bool IsFirstUse => !WebUiProfile.HasSignedIn(_options.ProfileDirectory);
+
     public Task<Result<WebUiSession>> SignInSilentlyAsync(CancellationToken cancellationToken)
-        => SignInAsync(
-            headless: true,
-            _options.SilentSignInTimeout,
-            "SysAid needs an interactive sign-in.",
-            cancellationToken);
+        => SignInAsync(headless: true, _options.SilentSignInTimeout, cancellationToken);
 
     public Task<Result<WebUiSession>> SignInInteractivelyAsync(CancellationToken cancellationToken)
-        => SignInAsync(
-            headless: false,
-            _options.SignInTimeout,
-            $"The SysAid sign-in was not completed within {_options.SignInTimeout}. Call the tool again to open a new sign-in window.",
-            cancellationToken);
+        => SignInAsync(headless: false, _options.SignInTimeout, cancellationToken);
 
-    private async Task<Result<WebUiSession>> SignInAsync(bool headless, TimeSpan timeout, string timeoutMessage, CancellationToken cancellationToken)
+    private static float RemainingMilliseconds(long started, TimeSpan timeout)
+        => (float)Math.Max(1, (timeout - Stopwatch.GetElapsedTime(started)).TotalMilliseconds);
+
+    private static WebUiSession ToSession(IEnumerable<BrowserContextCookiesResult> cookies)
+        => new(string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}")));
+
+    private static async Task<bool> AsksForInputAsync(IPage page, Budget budget)
     {
-        await _profileGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            WebUiProfile.Prepare(_options.ProfileDirectory);
-            using FileStream? profileLock = WebUiProfile.TryLock(_options.ProfileDirectory);
-            if (profileLock is null)
-            {
-                return Result.Failure<WebUiSession>(
-                    ErrorResponseCodes.BrowserUnavailable,
-                    "The browser profile is in use by another sysaid-mcp process. Stop it or set a different SysAid:WebUi:ProfileDirectory.");
-            }
-
-            using IPlaywright playwright = await Playwright.CreateAsync().ConfigureAwait(false);
-            IBrowserContext? context = await LaunchAsync(playwright, headless).ConfigureAwait(false);
-            if (context is null)
-            {
-                string noBrowser = $"No browser could be started (channel '{_options.BrowserChannel}', then Playwright's Chromium). Install Google Chrome "
-                    + "or set SysAid:WebUi:BrowserChannel. WebUi mode must run on your desktop, not in a container, as it shows a sign-in window.";
-                return Result.Failure<WebUiSession>(ErrorResponseCodes.BrowserUnavailable, noBrowser);
-            }
-
-            await using (context.ConfigureAwait(false))
-            {
-                return await WaitForSignInAsync(context, timeout, timeoutMessage, cancellationToken).ConfigureAwait(false);
-            }
+            return await page.Locator(UserInputSelector).CountAsync().WaitAsync(budget.Deadline).ConfigureAwait(false) > 0;
         }
-        finally
+        catch (PlaywrightException)
         {
-            _profileGate.Release();
+            // The page navigated while it was being checked.
+            return false;
         }
     }
 
-    private async Task<IBrowserContext?> LaunchAsync(IPlaywright playwright, bool headless)
+    private static Result<WebUiSession> TimedOut(bool headless, TimeSpan timeout) => headless
+        ? Result.Failure<WebUiSession>(
+            ErrorResponseCodes.UpstreamUnavailable,
+            $"Signing in to SysAid in the background did not finish within {timeout}; SysAid or the sign-in service may be slow or unreachable. Call the tool again.")
+        : Result.Failure<WebUiSession>(
+            ErrorResponseCodes.SignInRequired,
+            $"The SysAid sign-in was not completed within {timeout}. Call the tool again to open a new sign-in window.");
+
+    // The deadline covers every step: waiting for the profile, starting the browser, opening the page and checking the session.
+    // Playwright's own timeouts (TimeoutException) stop each step; the deadline token cuts off anything that still hangs.
+    private async Task<Result<WebUiSession>> SignInAsync(bool headless, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        long started = Stopwatch.GetTimestamp();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(timeout);
+        var budget = new Budget(() => RemainingMilliseconds(started, timeout), deadline.Token);
+        bool entered = false;
+        try
+        {
+            await _profileGate.WaitAsync(deadline.Token).ConfigureAwait(false);
+            entered = true;
+            return await SignInWithProfileAsync(headless, budget).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or TimeoutException && !cancellationToken.IsCancellationRequested)
+        {
+            return TimedOut(headless, timeout);
+        }
+        finally
+        {
+            if (entered)
+            {
+                _profileGate.Release();
+            }
+        }
+    }
+
+    private async Task<Result<WebUiSession>> SignInWithProfileAsync(bool headless, Budget budget)
+    {
+        WebUiProfile.Prepare(_options.ProfileDirectory);
+        using FileStream? profileLock = WebUiProfile.TryLock(_options.ProfileDirectory);
+        if (profileLock is null)
+        {
+            return Result.Failure<WebUiSession>(
+                ErrorResponseCodes.BrowserUnavailable,
+                "The browser profile is in use by another sysaid-mcp process. Stop it or set a different SysAid:WebUi:ProfileDirectory.");
+        }
+
+        using IPlaywright playwright = await Playwright.CreateAsync().WaitAsync(budget.Deadline).ConfigureAwait(false);
+        IBrowserContext? context = await LaunchAsync(playwright, headless, budget).ConfigureAwait(false);
+        if (context is null)
+        {
+            string noBrowser = $"No browser could be started (channel '{_options.BrowserChannel}', then Playwright's Chromium). Install Google Chrome "
+                + "or set SysAid:WebUi:BrowserChannel. WebUi mode must run on your desktop, not in a container, as it shows a sign-in window.";
+            return Result.Failure<WebUiSession>(ErrorResponseCodes.BrowserUnavailable, noBrowser);
+        }
+
+        await using (context.ConfigureAwait(false))
+        {
+            Result<WebUiSession> result = await WaitForSignInAsync(context, headless, budget).ConfigureAwait(false);
+            if (result.IsSuccess)
+            {
+                WebUiProfile.MarkSignedIn(_options.ProfileDirectory);
+            }
+
+            return result;
+        }
+    }
+
+    private async Task<IBrowserContext?> LaunchAsync(IPlaywright playwright, bool headless, Budget budget)
     {
         foreach (string? channel in new[] { _options.BrowserChannel, null }.Distinct())
         {
             try
             {
-                return await playwright.Chromium.LaunchPersistentContextAsync(
-                    _options.ProfileDirectory,
-                    new BrowserTypeLaunchPersistentContextOptions { Headless = headless, Channel = channel })
+                var launch = new BrowserTypeLaunchPersistentContextOptions { Headless = headless, Channel = channel, Timeout = budget.Remaining() };
+                return await playwright.Chromium.LaunchPersistentContextAsync(_options.ProfileDirectory, launch)
+                    .WaitAsync(budget.Deadline)
                     .ConfigureAwait(false);
             }
             catch (PlaywrightException ex)
@@ -96,57 +150,68 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
         return null;
     }
 
-    private async Task<Result<WebUiSession>> WaitForSignInAsync(IBrowserContext context, TimeSpan timeout, string timeoutMessage, CancellationToken cancellationToken)
+    private async Task<Result<WebUiSession>> WaitForSignInAsync(IBrowserContext context, bool headless, Budget budget)
     {
         var closed = new TaskCompletionSource();
         context.Close += (_, _) => closed.TrySetResult();
-        IPage page = context.Pages.FirstOrDefault() ?? await context.NewPageAsync().ConfigureAwait(false);
-        Uri origin = _options.Origin!;
+        IPage page = context.Pages.FirstOrDefault() ?? await context.NewPageAsync().WaitAsync(budget.Deadline).ConfigureAwait(false);
+        long lastNavigation = Stopwatch.GetTimestamp();
+        page.FrameNavigated += (_, frame) =>
+        {
+            if (frame == page.MainFrame)
+            {
+                Interlocked.Exchange(ref lastNavigation, Stopwatch.GetTimestamp());
+            }
+        };
 
         // Opening the tenant starts its single sign-on; the identity provider answers silently when the profile is remembered.
         try
         {
-            await page.GotoAsync(origin.ToString(), new PageGotoOptions { WaitUntil = WaitUntilState.Commit }).ConfigureAwait(false);
+            var navigation = new PageGotoOptions { WaitUntil = WaitUntilState.Commit, Timeout = budget.Remaining() };
+            await page.GotoAsync(_options.Origin!.ToString(), navigation).WaitAsync(budget.Deadline).ConfigureAwait(false);
         }
         catch (PlaywrightException)
         {
-            // Redirect URLs can carry sign-in data, so only the fact is logged; the loop below still waits for the user.
+            // Redirect URLs can carry sign-in data, so only the fact is logged; the loop below still checks the session.
             LogNavigationFailed();
         }
 
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(timeout);
-        while (!deadline.IsCancellationRequested && !closed.Task.IsCompleted)
+        while (!closed.Task.IsCompleted)
         {
-            if (await IsSignedInAsync(context).ConfigureAwait(false))
+            budget.Deadline.ThrowIfCancellationRequested();
+            if (await IsSignedInAsync(context, budget).ConfigureAwait(false))
             {
-                IReadOnlyList<BrowserContextCookiesResult> cookies = await context.CookiesAsync([_options.ResolveBaseUrl().ToString()]).ConfigureAwait(false);
-                return Result.Success(new WebUiSession(string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}"))));
+                Uri apiUrl = _options.ResolveBaseUrl();
+                IReadOnlyList<BrowserContextCookiesResult> cookies = await context.CookiesAsync([apiUrl.ToString()]).WaitAsync(budget.Deadline).ConfigureAwait(false);
+                return Result.Success(ToSession(cookies));
             }
 
-            await Task.WhenAny(Task.Delay(PollInterval, deadline.Token), closed.Task).ConfigureAwait(false);
+            if (headless && Stopwatch.GetElapsedTime(Interlocked.Read(ref lastNavigation)) >= SettleTime && await AsksForInputAsync(page, budget).ConfigureAwait(false))
+            {
+                return Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, "SysAid needs an interactive sign-in.");
+            }
+
+            await Task.WhenAny(Task.Delay(PollInterval, budget.Deadline), closed.Task).ConfigureAwait(false);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        return closed.Task.IsCompleted
-            ? Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, "The SysAid sign-in window was closed. Call the tool again to sign in.")
-            : Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, timeoutMessage);
+        return Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, "The SysAid sign-in window was closed. Call the tool again to sign in.");
     }
 
-    private async Task<bool> IsSignedInAsync(IBrowserContext context)
+    private async Task<bool> IsSignedInAsync(IBrowserContext context, Budget budget)
     {
         try
         {
-            IAPIResponse response = await context.APIRequest.GetAsync(
-                new Uri(_options.ResolveBaseUrl(), "authentication/isAuthenticated").ToString(),
-                new APIRequestContextOptions
-                {
-                    Headers = new Dictionary<string, string> { ["X-Sysaid-Origin"] = "admin-ui" },
-                    MaxRedirects = 0,
-                    FailOnStatusCode = false,
-                })
+            var request = new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string> { ["X-Sysaid-Origin"] = "admin-ui" },
+                MaxRedirects = 0,
+                FailOnStatusCode = false,
+                Timeout = budget.Remaining(),
+            };
+            IAPIResponse response = await context.APIRequest.GetAsync(new Uri(_options.ResolveBaseUrl(), "authentication/isAuthenticated").ToString(), request)
+                .WaitAsync(budget.Deadline)
                 .ConfigureAwait(false);
-            return response.Status == 200 && (await response.TextAsync().ConfigureAwait(false)).Trim() == "true";
+            return response.Status == 200 && (await response.TextAsync().WaitAsync(budget.Deadline).ConfigureAwait(false)).Trim() == "true";
         }
         catch (PlaywrightException)
         {
@@ -159,4 +224,6 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not open the SysAid sign-in page.")]
     private partial void LogNavigationFailed();
+
+    private sealed record Budget(Func<float> Remaining, CancellationToken Deadline);
 }

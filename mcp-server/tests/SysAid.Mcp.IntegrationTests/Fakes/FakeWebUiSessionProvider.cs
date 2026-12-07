@@ -15,6 +15,8 @@ public sealed class FakeWebUiSessionProvider : IWebUiSessionProvider
 
     public FakeWebUiSessionProvider(string cookie) => SilentlyReturn(cookie);
 
+    public bool IsFirstUse { get; set; }
+
     public int SilentCalls => _silentCalls;
 
     public int InteractiveCalls => _interactiveCalls;
