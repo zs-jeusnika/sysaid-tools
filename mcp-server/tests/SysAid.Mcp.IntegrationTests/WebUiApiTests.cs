@@ -54,7 +54,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ListServiceRecords_ExpectSearchBodyAndFlattenedRows()
+    public async Task ListServiceRecords_ExpectSearchBodyStatusClassOverStatusAndFlattenedRows()
     {
         const string rows = """
             {"serviceRequests":[[{"field":"id","value":7},{"field":"status","value":5,"valueCaption":"In Progress"},{"field":"assignee","value":"DOMAIN\\jdoe","valueCaption":"DOMAIN\\jdoe"}]],
@@ -67,7 +67,7 @@ public sealed class WebUiApiTests : IAsyncLifetime
             Query = "vpn",
             SrTypes = ["Incident", "10"],
             StatusClass = "open",
-            Filters = new Dictionary<string, string> { ["assignee"] = "DOMAIN\\jdoe,none" },
+            Filters = new Dictionary<string, string> { ["assignee"] = "DOMAIN\\jdoe,none", ["status"] = "1" },
             Limit = 1,
         });
 
@@ -210,6 +210,8 @@ public sealed class WebUiApiTests : IAsyncLifetime
                 ["title"] = JsonSerializer.SerializeToElement("VPN down"),
                 ["description"] = JsonSerializer.SerializeToElement("No VPN"),
                 ["primaryCategory"] = JsonSerializer.SerializeToElement(12),
+                ["secondaryCategory"] = JsonSerializer.SerializeToElement(13),
+                ["thirdLevelCategory"] = JsonSerializer.SerializeToElement(14),
                 ["requestUser"] = JsonSerializer.SerializeToElement("DOMAIN\\jdoe"),
             },
         });
@@ -221,10 +223,25 @@ public sealed class WebUiApiTests : IAsyncLifetime
         Assert.Equal(77, body.RootElement.GetProperty("ticketTemplateId").GetInt32());
         Assert.Equal(1, body.RootElement.GetProperty("srType").GetInt32());
         Assert.Equal(12, body.RootElement.GetProperty("primaryCategory").GetInt32());
+        Assert.Equal(14, body.RootElement.GetProperty("thirdLevelCategory").GetInt32());
         Assert.False(body.RootElement.TryGetProperty("description", out _));
         JsonElement richText = Assert.Single(body.RootElement.GetProperty("richTextFields").EnumerateArray());
         Assert.Equal("description", richText.GetProperty("columnName").GetString());
         Assert.Contains("No VPN", richText.GetProperty("jsonContent").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CreateServiceRecord_PrimaryCategoryOnly_ExpectValidationFailedAndNothingSent()
+    {
+        Result<EntityDto> result = await Mediator.Send(new CreateServiceRecordCommand
+        {
+            Type = "incident",
+            Data = new Dictionary<string, JsonElement> { ["primaryCategory"] = JsonSerializer.SerializeToElement(12) },
+        });
+
+        Assert.Equal(ErrorResponseCodes.ValidationFailed, result.Error?.Code);
+        Assert.Contains("secondaryCategory", result.Error?.Message, StringComparison.Ordinal);
+        Assert.Empty(_server.Requests);
     }
 
     [Fact]
@@ -313,6 +330,30 @@ public sealed class WebUiApiTests : IAsyncLifetime
         Assert.DoesNotContain("s3cret", text, StringComparison.Ordinal);
         Assert.DoesNotContain(_logs.Messages, message => message.Contains("s3cret", StringComparison.Ordinal));
         Assert.NotEmpty(_logs.Messages);
+    }
+
+    [Theory]
+    [InlineData(400, "Invalid header value s3cret-session")]
+    [InlineData(422, "Cannot use SESSION=s3cret-session; SERVERID=node1")]
+    public async Task AnyCall_RejectionEchoesCookie_ExpectMessageWithheld(int status, string message)
+    {
+        _server.Respond("GET", "category/dictionary", status, JsonSerializer.Serialize(new { message }));
+
+        Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
+
+        Assert.Equal(ErrorResponseCodes.RequestRejected, result.Error?.Code);
+        Assert.Contains("withheld", result.Error?.MoreInformation, StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cret", $"{result.Error?.Message} {result.Error?.MoreInformation}", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnyCall_RejectionWithoutCookie_ExpectSysAidMessage()
+    {
+        _server.Respond("GET", "category/dictionary", 400, """{"message":"Required field 'title' is missing"}""");
+
+        Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
+
+        Assert.Contains("Required field 'title' is missing", result.Error?.MoreInformation, StringComparison.Ordinal);
     }
 
     private static UpdateServiceRecordCommand StatusUpdate(int version) => new()
