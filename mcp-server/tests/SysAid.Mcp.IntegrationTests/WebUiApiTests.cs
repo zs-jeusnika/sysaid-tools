@@ -147,7 +147,24 @@ public sealed class WebUiApiTests : IAsyncLifetime
         Result<EntityDto> result = await Mediator.Send(StatusUpdate(version: 4));
 
         Assert.Equal(ErrorResponseCodes.ResourceConflict, result.Error?.Code);
-        Assert.Contains("current version 6", result.Error?.Message, StringComparison.Ordinal);
+        Assert.Equal("The record changed since it was read. Read it again and retry with its current version.", result.Error?.Message);
+        Assert.Empty(_server.RequestsTo("PATCH", "sr"));
+        Assert.Single(_server.RequestsTo("POST", "unlockTicket"));
+    }
+
+    [Theory]
+    [InlineData("\"4\"")]
+    [InlineData("null")]
+    [InlineData("4.5")]
+    [InlineData("123456789012345678901234567890")]
+    public async Task UpdateServiceRecord_MalformedVersion_ExpectFixedConflictAndUnlock(string version)
+    {
+        RespondEditable(version);
+
+        Result<EntityDto> result = await Mediator.Send(StatusUpdate(version: 4));
+
+        Assert.Equal(ErrorResponseCodes.ResourceConflict, result.Error?.Code);
+        Assert.Equal("The record changed since it was read. Read it again and retry with its current version.", result.Error?.Message);
         Assert.Empty(_server.RequestsTo("PATCH", "sr"));
         Assert.Single(_server.RequestsTo("POST", "unlockTicket"));
     }
@@ -379,6 +396,9 @@ public sealed class WebUiApiTests : IAsyncLifetime
     };
 
     private void RespondEditable(int version, int srType = 1)
+        => RespondEditable(version.ToString(System.Globalization.CultureInfo.InvariantCulture), srType);
+
+    private void RespondEditable(string version, int srType = 1)
         => _server.Respond("GET", "permission/ticket/edit/42", 200, "true")
             .Respond("GET", "authentication/users/me", 200, """{"sysaidUser":{"id":3,"userName":"DOMAIN\\jdoe"}}""")
             .Respond("POST", "lockTicket", 200, """{"status":true,"lockingUsername":"DOMAIN\\jdoe"}""")
