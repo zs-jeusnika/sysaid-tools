@@ -50,16 +50,24 @@ Logs go to stderr; stdout is reserved for the protocol. Secrets are never logged
 
 > **Experimental.** WebUi mode calls the undocumented SysAid Spaces web UI API with your browser session. SysAid does not support it, any SysAid release may break it, and it acts with the permissions of the signed-in user. Tool descriptions carry the same warning.
 
-Sign in to SysAid in a browser, copy the `Cookie` request header of a `/spaces/api/` call from the developer tools, then:
+The server signs in with a browser (Chrome by default, through Playwright), so run it on your own desktop, not in a dev container or over SSH without a display:
+
+1. The first tool call opens a browser window. Sign in to SysAid there (SSO and MFA as usual). The call returns `authentication.sign.in.required` while you do; call the tool again once signed in.
+2. Later calls, and later runs, sign in silently with a hidden browser on the same profile. If SysAid asks for an interactive sign-in again, the window reopens.
 
 ```sh
 cd src/SysAid.Mcp.Host
 dotnet user-secrets set SysAid:Mode WebUi
 dotnet user-secrets set SysAid:WebUi:Origin https://<tenant>.sysaidit.com
-dotnet user-secrets set SysAid:WebUi:SessionCookie "<cookie header value>"
 ```
 
-Or use `SysAid__Mode`, `SysAid__WebUi__Origin` and `SysAid__WebUi__SessionCookie`. The server does not sign in; when the session expires, tools return `authentication.failed` and you copy a fresh cookie.
+Or use `SysAid__Mode` and `SysAid__WebUi__Origin`. Optional settings under `SysAid:WebUi`:
+
+- `ProfileDirectory`: the browser profile, by default `sysaid-mcp/browser-profile` under your local app data (`%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux, `~/Library/Application Support` on macOS). It holds live session cookies: keep it private (on Linux and macOS the server limits it to your user) and never commit or share it. One server process uses it at a time.
+- `BrowserChannel`: `chrome` (default) or `msedge`. Without that browser, Playwright's Chromium is used; install it with `pwsh src/SysAid.Mcp.Host/bin/Release/net10.0/playwright.ps1 install chromium`. If no browser starts, tools return `browser.unavailable`.
+- `SignInWait` (30 s): how long a tool call waits for the window sign-in; `SignInTimeout` (5 min): how long the window stays open; `SilentSignInTimeout` (30 s); `Timeout` (60 s) per request.
+
+The session cookies stay in memory and are never logged or returned.
 
 Not available in WebUi mode (not listed): `create_category`, `create_end_user`, `update_end_user`, `create_agent`, `update_agent` and all knowledge base tools.
 
