@@ -224,11 +224,14 @@ public sealed partial class WebUiServiceRecordsApi : IServiceRecordsApi
                     return WebUiResults.Unsupported<JsonElement>("Updating a record that is not an incident (only incident is verified)");
                 }
 
-                if (!record.TryGetProperty("version", out JsonElement version) || !version.TryGetInt32(out int current) || current != command.Version)
+                if (!record.TryGetProperty("version", out JsonElement version)
+                    || version.ValueKind != JsonValueKind.Number
+                    || !version.TryGetInt32(out int current)
+                    || current != command.Version)
                 {
                     return Result.Failure<JsonElement>(
                         ErrorResponseCodes.ResourceConflict,
-                        $"The record changed since it was read (current version {(version.ValueKind == JsonValueKind.Number ? version.GetRawText() : "unknown")}). Read it again and retry with its current version.");
+                        "The record changed since it was read. Read it again and retry with its current version.");
                 }
 
                 var body = new { id = command.Id, requestParams };
