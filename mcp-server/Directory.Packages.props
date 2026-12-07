@@ -17,6 +17,7 @@
         <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1"/>
         <PackageVersion Include="Mediator.Abstractions" Version="3.0.2"/>
         <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2"/>
+        <PackageVersion Include="Microsoft.Playwright" Version="1.65.2"/>
         <PackageVersion Include="ModelContextProtocol" Version="2.4.1"/>
         <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556"/>
         <!-- Test related packages -->
