@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SysAid.Mcp.Contracts;
 using SysAid.Mcp.Contracts.Results;
 using SysAid.Mcp.Infrastructure.SysAid;
@@ -12,10 +13,13 @@ namespace SysAid.Mcp.Infrastructure.WebUi;
 
 /// <summary>
 /// Sends requests to the SysAid Spaces web UI API and turns responses into results.
-/// Error details are limited to the status, SysAid's reference id and validation messages, so nothing of the session leaks.
+/// Error details are limited to the status, SysAid's reference id and validation messages that do not contain the session cookie.
 /// </summary>
 public sealed partial class SysAidWebUiHttpClient
 {
+    // Cookie values this long are session tokens; shorter ones (e.g. a language) are no secret.
+    private const int MinSecretLength = 8;
+
     private const string SessionHint = "The web UI session may have expired: sign in to SysAid in a browser and supply a fresh session cookie.";
 
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
@@ -25,13 +29,16 @@ public sealed partial class SysAidWebUiHttpClient
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<SysAidWebUiHttpClient> _logger;
+    private readonly IReadOnlyList<string> _secrets;
 
-    public SysAidWebUiHttpClient(HttpClient httpClient, ILogger<SysAidWebUiHttpClient> logger)
+    public SysAidWebUiHttpClient(HttpClient httpClient, IOptions<SysAidWebUiOptions> options, ILogger<SysAidWebUiHttpClient> logger)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
         _httpClient = httpClient;
         _logger = logger;
+        _secrets = SecretsOf(options.Value.SessionCookie);
     }
 
     public Task<Result<JsonElement>> GetAsync(string path, QueryString? query, CancellationToken cancellationToken)
@@ -54,7 +61,7 @@ public sealed partial class SysAidWebUiHttpClient
 
             if (!response.IsSuccessStatusCode)
             {
-                return Result<JsonElement>.Failure(MapError(response.StatusCode, content));
+                return Result<JsonElement>.Failure(MapError(response.StatusCode, content, _secrets));
             }
 
             // A login page instead of JSON means the session is no longer valid.
@@ -77,11 +84,24 @@ public sealed partial class SysAidWebUiHttpClient
         }
     }
 
-    private static Error MapError(HttpStatusCode statusCode, string content)
+    private static IReadOnlyList<string> SecretsOf(string cookie)
+        => cookie.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(pair => pair[(pair.IndexOf('=', StringComparison.Ordinal) + 1)..].Trim())
+            .Where(value => value.Length >= MinSecretLength)
+            .Append(cookie)
+            .Where(secret => secret.Length > 0)
+            .ToList();
+
+    private static Error MapError(HttpStatusCode statusCode, string content, IReadOnlyList<string> secrets)
     {
         int status = (int)statusCode;
         string? message = ReadMessage(content);
         string? reference = message is null ? null : ReferenceId().Match(message) is { Success: true } match ? match.Groups[1].Value : null;
+        if (message is not null && secrets.Any(secret => message.Contains(secret, StringComparison.Ordinal)))
+        {
+            message = "[message withheld: it contains the session cookie]";
+        }
+
         string detail = reference is null ? $"SysAid returned {status}." : $"SysAid returned {status} (reference {reference}).";
 
         return statusCode switch
@@ -95,7 +115,7 @@ public sealed partial class SysAidWebUiHttpClient
             HttpStatusCode.NotFound => new Error(ErrorResponseCodes.ResourceNotFound, "SysAid did not find the resource.", detail),
             HttpStatusCode.Conflict => new Error(ErrorResponseCodes.ResourceConflict, "SysAid reported a conflict. Read the record again and retry.", detail),
 
-            // Spring validation messages name the rejected field; they carry no session data.
+            // Spring validation messages name the rejected field; messages echoing the cookie were withheld above.
             HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity => new Error(
                 ErrorResponseCodes.RequestRejected,
                 "SysAid rejected the request.",
