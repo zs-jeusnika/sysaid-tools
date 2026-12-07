@@ -65,8 +65,8 @@ Not available in WebUi mode (not listed): `create_category`, `create_end_user`, 
 
 Differences, also stated in each tool's description:
 
-- `list_service_records`: fixed columns (id, status, title, assignee, assignedGroup, plus insertTime and srType); filters only on status, assignee, assignedGroup and requestUser; no `expand` or `statusClass: ignore`.
-- `create_service_record`: incidents only, `primaryCategory` required, default template used.
+- `list_service_records`: `fields` and `sortBy` take only id, status, title, assignee and assignedGroup (rows may also hold insertTime and srType); filters only on status, assignee, assignedGroup and requestUser; no `expand` or `statusClass: ignore`.
+- `create_service_record`: incidents only, all three category level ids required, default template used.
 - `update_service_record`: incidents only; status, description, assignedGroup and assignee. Writes check the edit permission and lock the record while they run.
 - `add_service_record_note`: no `sendNotification`.
 - Users and categories come back in the web UI's own shape; user lists have no `total`.

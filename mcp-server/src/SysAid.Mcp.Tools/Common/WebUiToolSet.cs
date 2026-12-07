@@ -23,11 +23,11 @@ public static class WebUiToolSet
 
     private static readonly Dictionary<string, string> Notes = new(StringComparer.Ordinal)
     {
-        ["list_service_records"] = "Rows hold only id, status, title, assignee, assignedGroup, insertTime and srType, with display values in {field}Caption; "
-            + "fields and sortBy take only those columns. filters take only status (ids), assignee (DOMAIN\\user, or none for unassigned), "
+        ["list_service_records"] = "fields and sortBy take only id, status, title, assignee and assignedGroup; rows hold those columns, "
+            + "with display values in {field}Caption, and may also hold insertTime and srType, which SysAid adds. filters take only status (ids), assignee (DOMAIN\\user, or none for unassigned), "
             + "assignedGroup (group name) and requestUser (user id). statusClass ignore and expand are not supported. Sorted by id descending by default.",
         ["get_service_record"] = "Returns the web UI record, which has a different shape from the official API and includes version; expand is not supported.",
-        ["create_service_record"] = "Only type incident. data takes title, description, requestUser, primaryCategory (required), secondaryCategory, thirdLevelCategory, "
+        ["create_service_record"] = "Only type incident. data takes title, description, requestUser, primaryCategory, secondaryCategory and thirdLevelCategory (all three category level ids required), "
             + "assignedGroup, assignee, status, priority, urgency, impact and customColumnsFields. Without assignedGroup the template's default group is set, "
             + "which may leave you unable to edit the record.",
         ["update_service_record"] = "Only incidents, and only status, description, assignedGroup and assignee (null for none). "

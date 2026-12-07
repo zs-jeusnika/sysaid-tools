@@ -36,6 +36,8 @@ public sealed partial class WebUiServiceRecordsApi : IServiceRecordsApi
         ["1"] = "1", ["10"] = "10", ["6"] = "6", ["4"] = "4",
     };
 
+    private static readonly string[] CategoryLevels = ["primaryCategory", "secondaryCategory", "thirdLevelCategory"];
+
     // Search columns known to work; the web UI also returns insertTime and srType.
     private static readonly Dictionary<string, Column> Columns = new(StringComparer.Ordinal)
     {
@@ -142,9 +144,12 @@ public sealed partial class WebUiServiceRecordsApi : IServiceRecordsApi
             return WebUiResults.Unsupported<EntityDto>($"Field '{unknown}' (create accepts: {string.Join(", ", CreateFields)})");
         }
 
-        if (!command.Data.TryGetValue("primaryCategory", out JsonElement category) || category.ValueKind != JsonValueKind.Number)
+        string? missingCategory = CategoryLevels.FirstOrDefault(level => !command.Data.TryGetValue(level, out JsonElement id) || id.ValueKind != JsonValueKind.Number);
+        if (missingCategory is not null)
         {
-            return Result.Failure<EntityDto>(ErrorResponseCodes.ValidationFailed, "'data.primaryCategory' is required in WebUi mode: the web UI needs a category on new records.");
+            return Result.Failure<EntityDto>(
+                ErrorResponseCodes.ValidationFailed,
+                $"'data.{missingCategory}' is required in WebUi mode: the web UI needs all three category level ids ({string.Join(", ", CategoryLevels)}) on new records.");
         }
 
         Result<bool> allowed = await CheckPermissionAsync($"permission/ticket/create/{IncidentTypeId}", "create incidents", cancellationToken).ConfigureAwait(false);
@@ -314,8 +319,14 @@ public sealed partial class WebUiServiceRecordsApi : IServiceRecordsApi
                 CustomColumn: false));
         }
 
+        // As in the official API, statusClass takes precedence over an explicit status filter.
         foreach ((string field, string values) in query.Filters ?? new Dictionary<string, string>())
         {
+            if (field == "status" && query.StatusClass is "open" or "closed")
+            {
+                continue;
+            }
+
             List<string> split = values.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
             filters.Add(new Filter("equals", split, Field: field, FieldType: SetField, CustomColumn: false));
         }
