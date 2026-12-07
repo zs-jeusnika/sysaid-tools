@@ -71,6 +71,15 @@ public sealed class FakeSysAidServer : IAsyncDisposable
 
     private async Task HandleAsync(HttpContext context)
     {
+        // Outside the API: a stand-in sign-in page that sets a session cookie, for the opt-in browser test.
+        if (!context.Request.Path.StartsWithSegments(_prefix.TrimEnd('/'), StringComparison.Ordinal))
+        {
+            context.Response.Headers.SetCookie = "SESSION=browser-test; Path=/; HttpOnly";
+            context.Response.ContentType = "text/html";
+            await context.Response.WriteAsync("<html><body>Signed in</body></html>");
+            return;
+        }
+
         string path = context.Request.Path.Value!.Substring(_prefix.Length);
         using var reader = new StreamReader(context.Request.Body);
         string body = await reader.ReadToEndAsync();
@@ -85,9 +94,12 @@ public sealed class FakeSysAidServer : IAsyncDisposable
             context.Request.Headers["X-Sysaid-Origin"].ToString()));
 
         FakeResponse response = NextResponse(context.Request.Method, path)
-            ?? (path == "access-tokens"
-                ? new FakeResponse(200, $$"""{"token":"token-{{Interlocked.Increment(ref _tokenCount)}}","tokenType":"Bearer","expiresIn":3600}""", "application/json")
-                : new FakeResponse(404, """{"statusCode":404,"message":"Not found"}""", "application/json"));
+            ?? path switch
+            {
+                "access-tokens" => new FakeResponse(200, $$"""{"token":"token-{{Interlocked.Increment(ref _tokenCount)}}","tokenType":"Bearer","expiresIn":3600}""", "application/json"),
+                "authentication/isAuthenticated" => new FakeResponse(200, "true", "application/json"),
+                _ => new FakeResponse(404, """{"statusCode":404,"message":"Not found"}""", "application/json"),
+            };
 
         context.Response.StatusCode = response.Status;
         if (response.Json is not null)
