@@ -17,13 +17,17 @@ public sealed class FakeSysAidServer : IAsyncDisposable
 {
     public const string ApiPrefix = "/connect/v1/";
 
+    public const string WebUiPrefix = "/spaces/api/";
+
     private readonly WebApplication _app;
+    private readonly string _prefix;
     private readonly ConcurrentDictionary<string, ConcurrentQueue<FakeResponse>> _responses = new();
     private int _tokenCount;
 
-    private FakeSysAidServer(WebApplication app)
+    private FakeSysAidServer(WebApplication app, string prefix)
     {
         _app = app;
+        _prefix = prefix;
         _app.Run(HandleAsync);
     }
 
@@ -31,24 +35,30 @@ public sealed class FakeSysAidServer : IAsyncDisposable
 
     public Uri BaseUrl { get; private set; } = null!;
 
-    public static async Task<FakeSysAidServer> StartAsync()
+    public Uri Origin { get; private set; } = null!;
+
+    /// <summary>
+    /// Starts the fake on a free local port, answering under <paramref name="prefix"/>: the official API's or the web UI API's.
+    /// </summary>
+    public static async Task<FakeSysAidServer> StartAsync(string prefix = ApiPrefix)
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
-        var server = new FakeSysAidServer(builder.Build());
+        var server = new FakeSysAidServer(builder.Build(), prefix);
         await server._app.StartAsync();
         string address = server._app.Services.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.First();
-        server.BaseUrl = new Uri(address + ApiPrefix);
+        server.Origin = new Uri(address);
+        server.BaseUrl = new Uri(address + prefix);
         return server;
     }
 
     /// <summary>
     /// Queues a response for <paramref name="method"/> and <paramref name="path"/> (relative to the API prefix). The last one repeats.
     /// </summary>
-    public FakeSysAidServer Respond(string method, string path, int status, string? json = null)
+    public FakeSysAidServer Respond(string method, string path, int status, string? json = null, string contentType = "application/json")
     {
-        _responses.GetOrAdd(Key(method, path), _ => new ConcurrentQueue<FakeResponse>()).Enqueue(new FakeResponse(status, json));
+        _responses.GetOrAdd(Key(method, path), _ => new ConcurrentQueue<FakeResponse>()).Enqueue(new FakeResponse(status, json, contentType));
         return this;
     }
 
@@ -61,7 +71,7 @@ public sealed class FakeSysAidServer : IAsyncDisposable
 
     private async Task HandleAsync(HttpContext context)
     {
-        string path = context.Request.Path.Value!.Substring(ApiPrefix.Length);
+        string path = context.Request.Path.Value!.Substring(_prefix.Length);
         using var reader = new StreamReader(context.Request.Body);
         string body = await reader.ReadToEndAsync();
         Requests.Enqueue(new RecordedRequest(
@@ -70,17 +80,19 @@ public sealed class FakeSysAidServer : IAsyncDisposable
             context.Request.QueryString.Value ?? string.Empty,
             body,
             context.Request.Headers.Authorization.ToString(),
-            context.Request.Headers["x-sysaid-accountid"].ToString()));
+            context.Request.Headers["x-sysaid-accountid"].ToString(),
+            context.Request.Headers.Cookie.ToString(),
+            context.Request.Headers["X-Sysaid-Origin"].ToString()));
 
         FakeResponse response = NextResponse(context.Request.Method, path)
             ?? (path == "access-tokens"
-                ? new FakeResponse(200, $$"""{"token":"token-{{Interlocked.Increment(ref _tokenCount)}}","tokenType":"Bearer","expiresIn":3600}""")
-                : new FakeResponse(404, """{"statusCode":404,"message":"Not found"}"""));
+                ? new FakeResponse(200, $$"""{"token":"token-{{Interlocked.Increment(ref _tokenCount)}}","tokenType":"Bearer","expiresIn":3600}""", "application/json")
+                : new FakeResponse(404, """{"statusCode":404,"message":"Not found"}""", "application/json"));
 
         context.Response.StatusCode = response.Status;
         if (response.Json is not null)
         {
-            context.Response.ContentType = "application/json";
+            context.Response.ContentType = response.ContentType;
             await context.Response.WriteAsync(response.Json);
         }
     }
@@ -100,7 +112,7 @@ public sealed class FakeSysAidServer : IAsyncDisposable
         return queue.TryPeek(out FakeResponse? last) ? last : null;
     }
 
-    public sealed record RecordedRequest(string Method, string Path, string Query, string Body, string Authorization, string AccountHeader);
+    public sealed record RecordedRequest(string Method, string Path, string Query, string Body, string Authorization, string AccountHeader, string Cookie, string OriginHeader);
 
-    private sealed record FakeResponse(int Status, string? Json);
+    private sealed record FakeResponse(int Status, string? Json, string ContentType);
 }

@@ -45,6 +45,38 @@ public sealed class StdioSmokeTests
         Assert.Equal("?query=password", Assert.Single(sysAid.RequestsTo("GET", "kb-articles/suggest")).Query);
     }
 
+    [Fact]
+    public async Task Server_WebUiMode_ExpectExperimentalSubsetAndWorkingCall()
+    {
+        await using FakeSysAidServer sysAid = await FakeSysAidServer.StartAsync(FakeSysAidServer.WebUiPrefix);
+        sysAid.Respond("GET", "category/dictionary", 200, """{"values":[{"id":1,"value":"Hardware"}]}""");
+
+        var transport = new StdioClientTransport(new StdioClientTransportOptions
+        {
+            Name = "sysaid-mcp",
+            Command = "dotnet",
+            Arguments = [HostAssemblyPath()],
+            EnvironmentVariables = new Dictionary<string, string?>
+            {
+                ["SysAid__Mode"] = "WebUi",
+                ["SysAid__WebUi__Origin"] = sysAid.Origin.ToString(),
+                ["SysAid__WebUi__SessionCookie"] = "SESSION=test",
+            },
+        });
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        await using McpClient client = await McpClient.CreateAsync(transport, cancellationToken: timeout.Token);
+
+        IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
+        CallToolResult result = await client.CallToolAsync("get_categories", cancellationToken: timeout.Token);
+
+        Assert.Equal(12, tools.Count);
+        Assert.DoesNotContain(tools, tool => tool.Name.Contains("kb", StringComparison.Ordinal) || tool.Name == "create_category");
+        Assert.All(tools, tool => Assert.StartsWith("[WebUi mode: experimental.", tool.Description, StringComparison.Ordinal));
+        Assert.NotEqual(true, result.IsError);
+        Assert.Contains("Hardware", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text, StringComparison.Ordinal);
+        Assert.Equal("SESSION=test", Assert.Single(sysAid.RequestsTo("GET", "category/dictionary")).Cookie);
+    }
+
     private static string HostAssemblyPath()
     {
         string path = typeof(StdioSmokeTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
