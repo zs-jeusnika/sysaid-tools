@@ -1,0 +1,9 @@
+info:
+  name: Ticket Details
+  type: folder
+  seq: 6
+
+docs:
+  content: |-
+    Other data the ticket page loads.
+  type: text/markdown

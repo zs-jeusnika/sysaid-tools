@@ -1,0 +1,9 @@
+info:
+  name: Reference Data
+  type: folder
+  seq: 9
+
+docs:
+  content: |-
+    Lists that rarely change; cache them.
+  type: text/markdown

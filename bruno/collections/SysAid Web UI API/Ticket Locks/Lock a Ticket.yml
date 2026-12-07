@@ -1,0 +1,31 @@
+info:
+  name: Lock a Ticket
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/lockTicket"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "username": "DOMAIN\\user",
+        "srId": 0,
+        "queueLocking": false
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Lock a Ticket
+
+  Returns `{ status, lockingUsername }`.

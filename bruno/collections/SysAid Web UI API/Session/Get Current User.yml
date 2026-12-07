@@ -1,0 +1,23 @@
+info:
+  name: Get Current User
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/authentication/users/me"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get Current User
+
+  Returns `{ coreUser, sysaidUser, userConf, permissions, photo }`.
+
+  - `sysaidUser.userName`: login name in `DOMAIN\user` format, used as assignee and requester everywhere.
+  - `permissions.modifyServiceRecordsAssignedToType`: which tickets the user may edit.

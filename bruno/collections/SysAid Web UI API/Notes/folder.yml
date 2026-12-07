@@ -1,0 +1,9 @@
+info:
+  name: Notes
+  type: folder
+  seq: 5
+
+docs:
+  content: |-
+    Read and add ticket notes.
+  type: text/markdown

@@ -1,0 +1,39 @@
+info:
+  name: Search Users
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/users/search?calculatedUserName=&resultPageNumber=0"
+  params:
+    - name: calculatedUserName
+      value: ""
+      type: query
+      description: "The text to search for."
+    - name: resultPageNumber
+      value: "0"
+      type: query
+      description: "Page number, 50 users per page."
+    - name: isAdmin
+      value: "Y"
+      type: query
+      description: "`Y` returns agents only, `N` end users only."
+      disabled: true
+    - name: sort
+      value: "uiSort"
+      type: query
+      description: "Optional sort."
+      disabled: true
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Search Users
+
+  Returns `{ searchResults, resultPageNumber, totalPages, lastPage }`.

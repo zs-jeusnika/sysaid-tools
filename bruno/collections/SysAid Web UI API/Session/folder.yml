@@ -1,0 +1,9 @@
+info:
+  name: Session
+  type: folder
+  seq: 1
+
+docs:
+  content: |-
+    Session check and the signed-in user.
+  type: text/markdown

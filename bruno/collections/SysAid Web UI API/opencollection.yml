@@ -1,0 +1,35 @@
+opencollection: 1.0.0
+
+info:
+  name: SysAid Web UI API
+
+request:
+  headers:
+    - name: Cookie
+      value: "{{sessionCookie}}"
+    - name: X-Sysaid-Origin
+      value: admin-ui
+
+docs:
+  content: |-
+    Calls the SysAid Spaces web UI makes to `https://<accountId>.sysaidit.com/spaces/api/`.
+
+    > **Warning:** these endpoints are undocumented and unsupported by SysAid. They can change with any SysAid release.
+
+    ## Authentication
+
+    The API uses the session of a signed-in browser, not an access token. Every request sends the `sessionCookie` secret as the `Cookie` header and `X-Sysaid-Origin: admin-ui`.
+
+    1. Sign in to SysAid Spaces in your browser.
+    2. Open the developer tools, Network tab, and select any request to `/spaces/api/`.
+    3. Copy the value of its `Cookie` request header (it includes the HttpOnly session cookie and `SERVERID`) into `sessionCookie`.
+
+    Repeat when the session expires. Errors, including malformed bodies, mostly come back as HTTP 500 without detail.
+  type: text/markdown
+
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

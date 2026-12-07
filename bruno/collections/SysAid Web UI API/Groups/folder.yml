@@ -1,0 +1,9 @@
+info:
+  name: Groups
+  type: folder
+  seq: 8
+
+docs:
+  content: |-
+    Find groups and their members.
+  type: text/markdown

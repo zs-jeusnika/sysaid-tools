@@ -1,0 +1,35 @@
+info:
+  name: Add a Note
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/notes"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "srId": 0,
+        "srType": 1,
+        "replyTo": 0,
+        "noteText": "<div><p dir=\"ltr\">Example note</p></div>",
+        "attachments": [],
+        "inlineImages": [],
+        "shareWithReqUser": false
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Add a Note
+
+  `noteText` is HTML. `shareWithReqUser: true` makes the note visible to (and may notify) the requester. Returns `{ note, auditLogRecords, statusAfterNoteApplied }`.

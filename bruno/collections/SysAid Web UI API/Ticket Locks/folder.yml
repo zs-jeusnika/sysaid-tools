@@ -1,0 +1,9 @@
+info:
+  name: Ticket Locks
+  type: folder
+  seq: 4
+
+docs:
+  content: |-
+    The UI locks a ticket while an agent edits it. Lock, write, then unlock.
+  type: text/markdown
