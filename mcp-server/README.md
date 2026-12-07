@@ -44,6 +44,34 @@ There are no delete, permission or application key tools. Lists return one page 
 
 Logs go to stderr; stdout is reserved for the protocol. Secrets are never logged.
 
+## WebUi mode (experimental)
+
+`SysAid:Mode` selects the backend: `OfficialApi` (default, above) or `WebUi`. There is no fallback between them.
+
+> **Experimental.** WebUi mode calls the undocumented SysAid Spaces web UI API with your browser session. SysAid does not support it, any SysAid release may break it, and it acts with the permissions of the signed-in user. Tool descriptions carry the same warning.
+
+Sign in to SysAid in a browser, copy the `Cookie` request header of a `/spaces/api/` call from the developer tools, then:
+
+```sh
+cd src/SysAid.Mcp.Host
+dotnet user-secrets set SysAid:Mode WebUi
+dotnet user-secrets set SysAid:WebUi:Origin https://<tenant>.sysaidit.com
+dotnet user-secrets set SysAid:WebUi:SessionCookie "<cookie header value>"
+```
+
+Or use `SysAid__Mode`, `SysAid__WebUi__Origin` and `SysAid__WebUi__SessionCookie`. The server does not sign in; when the session expires, tools return `authentication.failed` and you copy a fresh cookie.
+
+Not available in WebUi mode (not listed): `create_category`, `create_end_user`, `update_end_user`, `create_agent`, `update_agent` and all knowledge base tools.
+
+Differences, also stated in each tool's description:
+
+- `list_service_records`: fixed columns (id, status, title, assignee, assignedGroup, plus insertTime and srType); filters only on status, assignee, assignedGroup and requestUser; no `expand` or `statusClass: ignore`.
+- `create_service_record`: incidents only, `primaryCategory` required, default template used.
+- `update_service_record`: incidents only; status, description, assignedGroup and assignee. Writes check the edit permission and lock the record while they run.
+- `add_service_record_note`: no `sendNotification`.
+- Users and categories come back in the web UI's own shape; user lists have no `total`.
+- SysAid server errors return its `reference` id, to quote to an administrator.
+
 ## Structure
 
 Clean architecture layers, so another transport (e.g. HTTP) only needs a new host:
@@ -51,7 +79,7 @@ Clean architecture layers, so another transport (e.g. HTTP) only needs a new hos
 - `SysAid.Mcp.Contracts`: requests, DTOs, `Result<T>` and error codes.
 - `SysAid.Mcp.Application.Abstractions`: SysAid API interfaces.
 - `SysAid.Mcp.Application`: Mediator handlers, FluentValidation validators and pipeline behaviours.
-- `SysAid.Mcp.Infrastructure`: SysAid HTTP client, access token handling, error mapping.
+- `SysAid.Mcp.Infrastructure`: SysAid HTTP clients (official API with access tokens; web UI in `WebUi/`), error mapping.
 - `SysAid.Mcp.Tools`: MCP tool definitions, independent of the transport.
 - `SysAid.Mcp.Host`: stdio host and configuration.
 
