@@ -21,7 +21,7 @@ namespace SysAid.Mcp.IntegrationTests;
 /// </summary>
 public sealed class WebUiApiTests : IAsyncLifetime
 {
-    private const string Cookie = "SESSION=s3cret-session; SERVERID=node1";
+    private const string Cookie = "SESSION=s3cret-session; SERVERID=node1; TRACE=abc123def4";
 
     private readonly RecordingLoggerProvider _logs = new();
     private FakeSysAidServer _server = null!;
@@ -333,27 +333,42 @@ public sealed class WebUiApiTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(400, "Invalid header value s3cret-session")]
-    [InlineData(422, "Cannot use SESSION=s3cret-session; SERVERID=node1")]
-    public async Task AnyCall_RejectionEchoesCookie_ExpectMessageWithheld(int status, string message)
+    [InlineData(400, "Required field 'title' is missing")]
+    [InlineData(400, "Invalid server node1")]
+    [InlineData(422, "Cannot use SESSION=s3cret-session; SERVERID=node1; TRACE=abc123def4")]
+    public async Task AnyCall_Rejected_ExpectFixedMessageWithoutSysAidText(int status, string message)
     {
         _server.Respond("GET", "category/dictionary", status, JsonSerializer.Serialize(new { message }));
 
         Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
 
         Assert.Equal(ErrorResponseCodes.RequestRejected, result.Error?.Code);
-        Assert.Contains("withheld", result.Error?.MoreInformation, StringComparison.Ordinal);
-        Assert.DoesNotContain("s3cret", $"{result.Error?.Message} {result.Error?.MoreInformation}", StringComparison.Ordinal);
+        Assert.Equal($"SysAid returned {status}.", result.Error?.MoreInformation);
+        Assert.DoesNotContain(message, result.Error?.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("node1", result.Error?.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task AnyCall_RejectionWithoutCookie_ExpectSysAidMessage()
+    public async Task AnyCall_ReferenceOverlapsCookieValue_ExpectReferenceOmitted()
     {
-        _server.Respond("GET", "category/dictionary", 400, """{"message":"Required field 'title' is missing"}""");
+        _server.Respond("GET", "category/dictionary", 500, """{"message":"Internal server error (reference abc123def4-0000)"}""");
 
         Result<EntityDto> result = await Mediator.Send(new GetCategoriesQuery());
 
-        Assert.Contains("Required field 'title' is missing", result.Error?.MoreInformation, StringComparison.Ordinal);
+        Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, result.Error?.Code);
+        Assert.Equal("SysAid returned 500.", result.Error?.MoreInformation);
+    }
+
+    [Fact]
+    public async Task UpdateServiceRecord_LockHolderOverlapsCookie_ExpectHolderOmitted()
+    {
+        _server.Respond("GET", "permission/ticket/edit/42", 200, "true")
+            .Respond("GET", "authentication/users/me", 200, """{"sysaidUser":{"userName":"DOMAIN\\jdoe"}}""")
+            .Respond("POST", "lockTicket", 200, """{"status":false,"lockingUsername":"node1"}""");
+
+        Result<EntityDto> result = await Mediator.Send(StatusUpdate(version: 4));
+
+        Assert.Equal("Service record 42 is locked for editing. Retry when it is released.", result.Error?.Message);
     }
 
     private static UpdateServiceRecordCommand StatusUpdate(int version) => new()
