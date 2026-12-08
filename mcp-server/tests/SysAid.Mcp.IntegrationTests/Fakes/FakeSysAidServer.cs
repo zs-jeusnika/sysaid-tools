@@ -23,7 +23,7 @@ public sealed class FakeSysAidServer : IAsyncDisposable
     private readonly string _prefix;
     private readonly ConcurrentDictionary<string, ConcurrentQueue<FakeResponse>> _responses = new();
     private readonly CancellationTokenSource _stopping = new();
-    private readonly ConcurrentDictionary<string, (string Html, bool SetsCookie)> _pages = new();
+    private readonly ConcurrentDictionary<string, (string Html, bool SetsCookie, int Status)> _pages = new();
     private int _tokenCount;
 
     private FakeSysAidServer(WebApplication app, string prefix)
@@ -65,9 +65,9 @@ public sealed class FakeSysAidServer : IAsyncDisposable
     /// <summary>
     /// Serves <paramref name="html"/> at <paramref name="path"/> outside the API, e.g. an identity provider page.
     /// </summary>
-    public FakeSysAidServer ServePage(string path, string html, bool setsCookie = false)
+    public FakeSysAidServer ServePage(string path, string html, bool setsCookie = false, int status = 200)
     {
-        _pages[path] = (html, setsCookie);
+        _pages[path] = (html, setsCookie, status);
         return this;
     }
 
@@ -112,7 +112,8 @@ public sealed class FakeSysAidServer : IAsyncDisposable
                 return;
             }
 
-            (string html, bool setsCookie) = _pages.TryGetValue(context.Request.Path.Value!, out var page) ? page : (SignInPage, SignInPageSetsCookie);
+            (string html, bool setsCookie, int status) = _pages.TryGetValue(context.Request.Path.Value!, out var page) ? page : (SignInPage, SignInPageSetsCookie, 200);
+            context.Response.StatusCode = status;
             if (setsCookie)
             {
                 context.Response.Headers.SetCookie = "SESSION=browser-test; Path=/; HttpOnly";
