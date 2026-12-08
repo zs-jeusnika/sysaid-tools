@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Microsoft.Playwright;
 using SysAid.Mcp.Contracts;
 using SysAid.Mcp.Contracts.Results;
 using SysAid.Mcp.Infrastructure.WebUi;
@@ -23,14 +22,7 @@ public sealed class BrowserSignInSmokeTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _sysAid = await FakeSysAidServer.StartAsync(FakeSysAidServer.WebUiPrefix);
-        var options = new SysAidWebUiOptions
-        {
-            Origin = _sysAid.Origin,
-            ProfileDirectory = _profile,
-            SilentSignInTimeout = SilentTimeout,
-            SignInPages = [new Uri(_sysAid.Origin, "/idp/")],
-        };
-        _provider = new PlaywrightWebUiSessionProvider(Options.Create(options), NullLogger<PlaywrightWebUiSessionProvider>.Instance);
+        _provider = CreateProvider(_sysAid, _profile, SilentTimeout);
     }
 
     public async Task DisposeAsync()
@@ -168,29 +160,82 @@ public sealed class BrowserSignInSmokeTests : IAsyncLifetime
     }
 
     [BrowserFact]
-    public async Task DriverProcesses_KillStartedDriver_ExpectBrowserGone()
+    public async Task SignInSilently_BrowserStillRunningAfterResult_ExpectProfileHeldUntilItExits()
     {
-        if (!OperatingSystem.IsLinux())
+        bool browserRunning = true;
+        PlaywrightWebUiSessionProvider provider = CreateProvider(_sysAid, _profile, SilentTimeout, _ => Volatile.Read(ref browserRunning));
+
+        Assert.True((await provider.SignInSilentlyAsync(CancellationToken.None)).IsSuccess);
+        Result<WebUiSession> second = await provider.SignInSilentlyAsync(CancellationToken.None);
+
+        Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, second.Error?.Code);
+        Assert.Contains("still closing", second.Error?.Message, StringComparison.Ordinal);
+        Assert.Null(WebUiProfile.TryLock(_profile));
+
+        Volatile.Write(ref browserRunning, false);
+        await WaitForProfileReleasedAsync(_profile);
+    }
+
+    [BrowserFact]
+    public async Task SignInSilently_OverlappingSignInsOnSeparateProfiles_ExpectStalledOneLeavesTheOtherRunning()
+    {
+        string otherProfile = _profile + "-other";
+        await using FakeSysAidServer other = await FakeSysAidServer.StartAsync(FakeSysAidServer.WebUiPrefix);
+        PlaywrightWebUiSessionProvider otherProvider = CreateProvider(other, otherProfile, TimeSpan.FromSeconds(30));
+        _sysAid.Respond("GET", "authentication/isAuthenticated", 200, "false");
+        other.Respond("GET", "authentication/isAuthenticated", 200, "false");
+        try
         {
-            return;
+            Task<Result<WebUiSession>> otherSignIn = otherProvider.SignInSilentlyAsync(CancellationToken.None);
+
+            Result<WebUiSession> stalled = await _provider.SignInSilentlyAsync(CancellationToken.None);
+            await WaitForProfileReleasedAsync(_profile);
+            other.Respond("GET", "authentication/isAuthenticated", 200, "true");
+            Result<WebUiSession> signedIn = await otherSignIn;
+
+            Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, stalled.Error?.Code);
+            Assert.True(signedIn.IsSuccess, signedIn.IsFailed ? signedIn.Error.Message : null);
         }
+        finally
+        {
+            await WaitForProfileReleasedAsync(otherProfile);
+            Directory.Delete(otherProfile, recursive: true);
+        }
+    }
 
-        var drivers = new PlaywrightDriverProcesses();
-        Func<IReadOnlyList<IDriverProcess>> findStarted = drivers.Snapshot();
-        using IPlaywright playwright = await Playwright.CreateAsync();
-        await playwright.Chromium.LaunchPersistentContextAsync(_profile, new() { Headless = true });
-        Assert.NotEmpty(BrowsersUsing(_profile));
+    private static PlaywrightWebUiSessionProvider CreateProvider(
+        FakeSysAidServer server,
+        string profile,
+        TimeSpan silentTimeout,
+        Func<string, bool>? isBrowserRunning = null)
+    {
+        var options = new SysAidWebUiOptions
+        {
+            Origin = server.Origin,
+            ProfileDirectory = profile,
+            SilentSignInTimeout = silentTimeout,
+            SignInPages = [new Uri(server.Origin, "/idp/")],
+        };
+        return new PlaywrightWebUiSessionProvider(
+            Options.Create(options),
+            NullLogger<PlaywrightWebUiSessionProvider>.Instance,
+            isBrowserRunning ?? WebUiProfile.IsBrowserRunning);
+    }
 
-        IDriverProcess driver = Assert.Single(findStarted());
-
-        Assert.True(await driver.KillTreeAsync(TimeSpan.FromSeconds(5)));
+    private static async Task WaitForProfileReleasedAsync(string profile)
+    {
         var waited = Stopwatch.StartNew();
-        while (BrowsersUsing(_profile).Length > 0 && waited.Elapsed < TimeSpan.FromSeconds(5))
+        while (true)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(100));
-        }
+            using FileStream? profileLock = WebUiProfile.TryLock(profile);
+            if (profileLock is not null)
+            {
+                return;
+            }
 
-        Assert.Empty(BrowsersUsing(_profile));
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "The profile was not released.");
+            await Task.Delay(TimeSpan.FromMilliseconds(200));
+        }
     }
 
     private static string Redirect(string path) => $"""<html><head><meta http-equiv="refresh" content="0;url={path}"></head></html>""";
