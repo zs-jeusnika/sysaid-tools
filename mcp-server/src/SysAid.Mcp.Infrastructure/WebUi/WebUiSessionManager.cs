@@ -151,7 +151,7 @@ public sealed partial class WebUiSessionManager : IDisposable
             result = await _provider.SignInSilentlyAsync(_stopping).ConfigureAwait(false);
             if (result.IsSuccess)
             {
-                result = await AcceptAsync(result.Value, _stopping).ConfigureAwait(false);
+                result = await VerifyAsync(result.Value, _stopping).ConfigureAwait(false);
             }
         }
         catch
@@ -167,6 +167,7 @@ public sealed partial class WebUiSessionManager : IDisposable
         lock (_sync)
         {
             _silentSignIn = null;
+            Publish(result);
             if (result.IsFailed && result.Error.Code == ErrorResponseCodes.SignInRequired)
             {
                 LogInteractiveSignIn();
@@ -179,25 +180,48 @@ public sealed partial class WebUiSessionManager : IDisposable
 
     private async Task<Result<WebUiSession>> SignInInteractivelyAsync()
     {
+        Result<WebUiSession> result;
         try
         {
-            Result<WebUiSession> result = await _provider.SignInInteractivelyAsync(_stopping).ConfigureAwait(false);
-            return result.IsSuccess ? await AcceptAsync(result.Value, _stopping).ConfigureAwait(false) : result;
+            result = await _provider.SignInInteractivelyAsync(_stopping).ConfigureAwait(false);
+            if (result.IsSuccess)
+            {
+                result = await VerifyAsync(result.Value, _stopping).ConfigureAwait(false);
+            }
         }
-        finally
+        catch
         {
             lock (_sync)
             {
                 _interactiveSignIn = null;
             }
+
+            throw;
         }
+
+        lock (_sync)
+        {
+            _interactiveSignIn = null;
+            Publish(result);
+        }
+
+        return result;
     }
 
     // Called under _sync; Task.Run makes the sign-in wait for the lock before it can clear the field.
     private Task<Result<WebUiSession>> StartInteractiveSignIn() => _interactiveSignIn = Task.Run(SignInInteractivelyAsync, CancellationToken.None);
 
+    // Called under _sync together with retiring the attempt, so a caller sees either the attempt or its session.
+    private void Publish(Result<WebUiSession> result)
+    {
+        if (result.IsSuccess)
+        {
+            _session = result.Value;
+        }
+    }
+
     // The session is used only after SysAid confirms it.
-    private async Task<Result<WebUiSession>> AcceptAsync(WebUiSession session, CancellationToken cancellationToken)
+    private async Task<Result<WebUiSession>> VerifyAsync(WebUiSession session, CancellationToken cancellationToken)
     {
         Result<bool> authenticated = await IsAuthenticatedAsync(session, cancellationToken).ConfigureAwait(false);
         if (authenticated.IsFailed)
@@ -208,11 +232,6 @@ public sealed partial class WebUiSessionManager : IDisposable
         if (!authenticated.Value)
         {
             return Result.Failure<WebUiSession>(ErrorResponseCodes.AuthenticationFailed, "SysAid did not accept the session from the browser. Call the tool again.");
-        }
-
-        lock (_sync)
-        {
-            _session = session;
         }
 
         return Result.Success(session);
