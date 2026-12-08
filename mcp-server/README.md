@@ -53,7 +53,7 @@ Logs go to stderr; stdout is reserved for the protocol. Secrets are never logged
 The server signs in with a browser (Chrome by default, through Playwright), so run it on your own desktop, not in a dev container or over SSH without a display:
 
 1. First use (no sign-in saved in the profile yet): the first tool call opens a browser window. Sign in to SysAid there (SSO and MFA as usual). The call returns `authentication.sign.in.required` while you do; call the tool again once signed in.
-2. Later calls, and later runs, sign in with a hidden browser on the same profile. The window reopens only when the hidden browser stays on a page that asks for input (e.g. an account picker or MFA prompt). If the hidden sign-in does not finish within `SilentSignInTimeout` (SysAid or the sign-in service slow or unreachable), the call returns `upstream.unavailable` and no window opens.
+2. Later calls, and later runs, sign in with a hidden browser on the same profile. The window reopens only when the hidden browser stays on a known sign-in page (Microsoft Entra ID, SysAid's `Login.jsp`, or a `SignInPages` entry), e.g. for an account picker or MFA prompt. If the hidden sign-in does not finish within `SilentSignInTimeout` (SysAid or the sign-in service slow or unreachable, or an unknown sign-in page), the call returns `upstream.unavailable` and no window opens. If the hidden browser closes unexpectedly, it returns `browser.unavailable`.
 
 ```sh
 cd src/SysAid.Mcp.Host
@@ -65,6 +65,7 @@ Or use `SysAid__Mode` and `SysAid__WebUi__Origin`. Optional settings under `SysA
 
 - `ProfileDirectory`: the browser profile, by default `sysaid-mcp/browser-profile` under your local app data (`%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux, `~/Library/Application Support` on macOS). It holds live session cookies: keep it private (on Linux and macOS the server limits it to your user) and never commit or share it. One server process uses it at a time.
 - `BrowserChannel`: `chrome` (default) or `msedge`. Without that browser, Playwright's Chromium is used; install it with `pwsh src/SysAid.Mcp.Host/bin/Release/net10.0/playwright.ps1 install chromium`. If no browser starts, tools return `browser.unavailable`.
+- `SignInPages`: extra sign-in page URL prefixes for other identity providers, e.g. `https://<idp-host>/adfs/` (https only; set entries as `SignInPages:0`, `SignInPages:1`, ...).
 - `SignInWait` (30 s): how long a tool call waits for the window sign-in; `SignInTimeout` (5 min): how long the window stays open; `SilentSignInTimeout` (30 s): the whole hidden sign-in, browser start included; `Timeout` (60 s) per request.
 
 The session cookies stay in memory and are never logged or returned.
