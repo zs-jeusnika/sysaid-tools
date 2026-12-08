@@ -153,6 +153,16 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
             }
         };
 
+        // An identity provider that is down still serves its error at the sign-in URL; only a page it served successfully asks for the user.
+        int pageStatus = 0;
+        page.Response += (_, response) =>
+        {
+            if (response.Request.IsNavigationRequest && response.Frame == page.MainFrame)
+            {
+                Interlocked.Exchange(ref pageStatus, response.Status);
+            }
+        };
+
         // Opening the tenant starts its single sign-on; the identity provider answers silently when the profile is remembered.
         try
         {
@@ -175,7 +185,9 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
                 return Result.Success(ToSession(cookies));
             }
 
-            if (headless && Stopwatch.GetElapsedTime(Interlocked.Read(ref lastNavigation)) >= SettleTime && IsOnSignInPage(page))
+            bool settled = Stopwatch.GetElapsedTime(Interlocked.Read(ref lastNavigation)) >= SettleTime;
+            bool served = Volatile.Read(ref pageStatus) is >= 200 and < 400;
+            if (headless && settled && served && IsOnSignInPage(page))
             {
                 return Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, "SysAid needs an interactive sign-in.");
             }
