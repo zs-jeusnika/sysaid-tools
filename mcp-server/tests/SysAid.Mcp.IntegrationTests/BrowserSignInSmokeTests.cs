@@ -22,16 +22,31 @@ public sealed class BrowserSignInSmokeTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _sysAid = await FakeSysAidServer.StartAsync(FakeSysAidServer.WebUiPrefix);
-        var options = new SysAidWebUiOptions { Origin = _sysAid.Origin, ProfileDirectory = _profile, SilentSignInTimeout = SilentTimeout };
+        var options = new SysAidWebUiOptions
+        {
+            Origin = _sysAid.Origin,
+            ProfileDirectory = _profile,
+            SilentSignInTimeout = SilentTimeout,
+            SignInPages = [new Uri(_sysAid.Origin, "/idp/")],
+        };
         _provider = new PlaywrightWebUiSessionProvider(Options.Create(options), NullLogger<PlaywrightWebUiSessionProvider>.Instance);
     }
 
     public async Task DisposeAsync()
     {
         await _sysAid.DisposeAsync();
-        if (Directory.Exists(_profile))
+
+        // The browser is closed in the background, so its files may still be in use for a moment.
+        for (int attempt = 0; Directory.Exists(_profile); attempt++)
         {
-            Directory.Delete(_profile, recursive: true);
+            try
+            {
+                Directory.Delete(_profile, recursive: true);
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500));
+            }
         }
     }
 
@@ -48,10 +63,11 @@ public sealed class BrowserSignInSmokeTests : IAsyncLifetime
     }
 
     [BrowserFact]
-    public async Task SignInSilently_PageAsksForInput_ExpectSignInRequiredBeforeTimeout()
+    public async Task SignInSilently_StaysOnIdentityProviderPage_ExpectSignInRequiredBeforeTimeout()
     {
         _sysAid.SignInPageSetsCookie = false;
-        _sysAid.SignInPage = """<html><body><form><input type="email" name="login"><button type="submit">Next</button></form></body></html>""";
+        _sysAid.SignInPage = Redirect("/idp/mfa");
+        _sysAid.ServePage("/idp/mfa", "<html><body>Approve the sign-in on your phone.</body></html>");
         _sysAid.Respond("GET", "authentication/isAuthenticated", 200, "false");
 
         (Result<WebUiSession> result, TimeSpan elapsed) = await SignInSilentlyAsync();
@@ -61,16 +77,55 @@ public sealed class BrowserSignInSmokeTests : IAsyncLifetime
     }
 
     [BrowserFact]
-    public async Task SignInSilently_NoInputAndNotSignedIn_ExpectUnavailableAtTimeout()
+    public async Task SignInSilently_PassesThroughIdentityProvider_ExpectSession()
     {
         _sysAid.SignInPageSetsCookie = false;
-        _sysAid.SignInPage = "<html><body>Loading...</body></html>";
+        _sysAid.SignInPage = Redirect("/idp/sso");
+        _sysAid.ServePage("/idp/sso", Redirect("/home"));
+        _sysAid.ServePage("/home", "<html><body>Signed in</body></html>", setsCookie: true);
+        _sysAid.Respond("GET", "authentication/isAuthenticated", 200, "false").Respond("GET", "authentication/isAuthenticated", 200, "true");
+
+        Result<WebUiSession> result = await _provider.SignInSilentlyAsync(CancellationToken.None);
+
+        Assert.True(result.IsSuccess, result.IsFailed ? result.Error.Message : null);
+        Assert.Contains("SESSION=browser-test", result.Value.CookieHeader, StringComparison.Ordinal);
+    }
+
+    [BrowserFact]
+    public async Task SignInSilently_ErrorPageWithRetryButton_ExpectUnavailableAtTimeoutWithoutWindow()
+    {
+        _sysAid.SignInPageSetsCookie = false;
+        _sysAid.SignInPage = """<html><body><h1>Something went wrong</h1><button type="button">Retry</button></body></html>""";
         _sysAid.Respond("GET", "authentication/isAuthenticated", 200, "false");
 
         (Result<WebUiSession> result, TimeSpan elapsed) = await SignInSilentlyAsync();
 
         Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, result.Error?.Code);
         Assert.InRange(elapsed, SilentTimeout - TimeSpan.FromSeconds(0.5), SilentTimeout + TimeSpan.FromSeconds(2));
+    }
+
+    [BrowserFact]
+    public async Task SignInSilently_BrowserKilled_ExpectBrowserUnavailableWithoutWindow()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        _sysAid.SignInPageSetsCookie = false;
+        _sysAid.Respond("GET", "authentication/isAuthenticated", 200, "false");
+
+        Task<(Result<WebUiSession> Result, TimeSpan Elapsed)> signIn = SignInSilentlyAsync();
+        while (_sysAid.RequestsTo("GET", "authentication/isAuthenticated").Length == 0)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50));
+        }
+
+        KillBrowsersUsing(_profile);
+        (Result<WebUiSession> result, TimeSpan elapsed) = await signIn;
+
+        Assert.Equal(ErrorResponseCodes.BrowserUnavailable, result.Error?.Code);
+        Assert.True(elapsed < SilentTimeout, $"took {elapsed}");
     }
 
     [BrowserFact]
@@ -93,6 +148,42 @@ public sealed class BrowserSignInSmokeTests : IAsyncLifetime
 
         Assert.Equal(ErrorResponseCodes.UpstreamUnavailable, result.Error?.Code);
         Assert.InRange(elapsed, SilentTimeout - TimeSpan.FromSeconds(0.5), SilentTimeout + TimeSpan.FromSeconds(2));
+    }
+
+    private static string Redirect(string path) => $"""<html><head><meta http-equiv="refresh" content="0;url={path}"></head></html>""";
+
+    private static void KillBrowsersUsing(string profile)
+    {
+        foreach (string dir in Directory.GetDirectories("/proc"))
+        {
+            if (int.TryParse(Path.GetFileName(dir), out int pid) && ReadCommandLine(dir).Contains(profile, StringComparison.Ordinal))
+            {
+                try
+                {
+                    Process.GetProcessById(pid).Kill();
+                }
+                catch (ArgumentException)
+                {
+                    // Already exited.
+                }
+            }
+        }
+    }
+
+    private static string ReadCommandLine(string processDir)
+    {
+        try
+        {
+            return File.ReadAllText(Path.Combine(processDir, "cmdline"));
+        }
+        catch (IOException)
+        {
+            return string.Empty;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
     }
 
     private async Task<(Result<WebUiSession> Result, TimeSpan Elapsed)> SignInSilentlyAsync()
