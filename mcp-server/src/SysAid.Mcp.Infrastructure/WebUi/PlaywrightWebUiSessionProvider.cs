@@ -18,20 +18,28 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
     // A sign-in page that stays put this long waits for the user; single sign-on passes through it sooner.
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(2);
 
-    private static readonly PlaywrightDriverProcesses DriverProcesses = new();
-
     private readonly SysAidWebUiOptions _options;
     private readonly ILogger<PlaywrightWebUiSessionProvider> _logger;
 
+    private readonly Func<string, bool> _isBrowserRunning;
+
     // One browser per profile at a time: the hidden and the visible browser never share it.
+    // Both are held from the start of a sign-in until its browser has exited; the file lock also excludes other processes.
     private readonly SemaphoreSlim _profileGate = new(1, 1);
+    private FileStream? _profileLock;
 
     public PlaywrightWebUiSessionProvider(IOptions<SysAidWebUiOptions> options, ILogger<PlaywrightWebUiSessionProvider> logger)
+        : this(options, logger, WebUiProfile.IsBrowserRunning)
+    {
+    }
+
+    internal PlaywrightWebUiSessionProvider(IOptions<SysAidWebUiOptions> options, ILogger<PlaywrightWebUiSessionProvider> logger, Func<string, bool> isBrowserRunning)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
         _options = options.Value;
         _logger = logger;
+        _isBrowserRunning = isBrowserRunning;
     }
 
     public bool IsFirstUse => !WebUiProfile.HasSignedIn(_options.ProfileDirectory);
@@ -58,7 +66,7 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
 
     // The deadline covers every step: waiting for the profile, starting the browser, opening the page and checking the session.
     // Playwright's own timeouts (TimeoutException) stop each step; the deadline token cuts off anything that still hangs.
-    // The browser is ended in the background within its own grace period, and the profile stays held until it is.
+    // The browser is ended in the background; the profile stays held until it has exited.
     private async Task<Result<WebUiSession>> SignInAsync(bool headless, TimeSpan timeout, CancellationToken cancellationToken)
     {
         long started = Stopwatch.GetTimestamp();
@@ -71,24 +79,17 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return TimedOut(headless, timeout);
+            return Result.Failure<WebUiSession>(
+                ErrorResponseCodes.UpstreamUnavailable,
+                "The previous SysAid sign-in browser is still closing. Call the tool again shortly.");
         }
 
-        FileStream? profileLock = null;
-        var browser = new SignInBrowser(
-            () =>
-            {
-                profileLock?.Dispose();
-                _profileGate.Release();
-            },
-            SignInBrowser.DefaultGrace,
-            DriverProcesses,
-            _logger);
+        var browser = new SignInBrowser(() => _isBrowserRunning(_options.ProfileDirectory), SignInBrowser.DefaultGrace, _logger);
         try
         {
             WebUiProfile.Prepare(_options.ProfileDirectory);
-            profileLock = WebUiProfile.TryLock(_options.ProfileDirectory);
-            if (profileLock is null)
+            _profileLock = WebUiProfile.TryLock(_options.ProfileDirectory);
+            if (_profileLock is null)
             {
                 return Result.Failure<WebUiSession>(
                     ErrorResponseCodes.BrowserUnavailable,
@@ -118,8 +119,17 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
         }
         finally
         {
-            _ = browser.EndAsync();
+            _ = EndAsync(browser);
         }
+    }
+
+    // Releases the profile only once the browser has exited; if ending fails, the profile stays held until this process exits.
+    private async Task EndAsync(SignInBrowser browser)
+    {
+        await browser.EndAsync().ConfigureAwait(false);
+        _profileLock?.Dispose();
+        _profileLock = null;
+        _profileGate.Release();
     }
 
     private async Task<IBrowserContext?> LaunchAsync(IPlaywright playwright, bool headless, Budget budget)

@@ -4,58 +4,38 @@ using Microsoft.Playwright;
 namespace SysAid.Mcp.Infrastructure.WebUi;
 
 /// <summary>
-/// One sign-in browser and the profile it holds. Ending it closes the browser, then stops the Playwright driver,
-/// and kills the driver with its browser when either step overruns its grace period. The profile is released only
-/// once nothing started for the sign-in runs any more; if that cannot be confirmed, it stays held.
+/// One sign-in browser. Ending it closes the browser, stops the Playwright driver and waits until the browser process
+/// has exited. Nothing is killed, so ending takes as long as the browser does; the profile stays held until then.
 /// </summary>
 internal sealed partial class SignInBrowser
 {
     public static readonly TimeSpan DefaultGrace = TimeSpan.FromSeconds(5);
 
-    private readonly Action _releaseProfile;
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
+
+    private readonly Func<bool> _isBrowserRunning;
     private readonly TimeSpan _grace;
-    private readonly IDriverProcessFinder _drivers;
     private readonly ILogger _logger;
     private Task<IPlaywright>? _playwright;
-    private Func<IReadOnlyList<IDriverProcess>>? _findStarted;
-    private IReadOnlyList<IDriverProcess>? _started;
 
-    public SignInBrowser(Action releaseProfile, TimeSpan grace, IDriverProcessFinder drivers, ILogger logger)
+    public SignInBrowser(Func<bool> isBrowserRunning, TimeSpan grace, ILogger logger)
     {
-        _releaseProfile = releaseProfile;
+        _isBrowserRunning = isBrowserRunning;
         _grace = grace;
-        _drivers = drivers;
         _logger = logger;
     }
 
     public IBrowserContext? Context { get; set; }
 
-    public Task<IPlaywright> StartPlaywright(Func<Task<IPlaywright>> create)
-    {
-        _findStarted = _drivers.Snapshot();
-        _playwright = StartAsync();
-        return _playwright;
+    public Task<IPlaywright> StartPlaywright(Func<Task<IPlaywright>> create) => _playwright = create();
 
-        // The driver is identified right after it started, before other processes could start one.
-        async Task<IPlaywright> StartAsync()
-        {
-            IPlaywright playwright = await create().ConfigureAwait(false);
-            _started = _findStarted();
-            return playwright;
-        }
-    }
-
-    /// <summary>Ends the browser within about three grace periods.</summary>
     public async Task EndAsync()
     {
         await CloseContextAsync().ConfigureAwait(false);
-        if (await StopDriverAsync().ConfigureAwait(false))
+        await StopDriverAsync().ConfigureAwait(false);
+        while (_isBrowserRunning())
         {
-            _releaseProfile();
-        }
-        else
-        {
-            LogProfileKept();
+            await Task.Delay(PollInterval).ConfigureAwait(false);
         }
     }
 
@@ -72,7 +52,7 @@ internal sealed partial class SignInBrowser
         }
         catch (TimeoutException)
         {
-            LogCloseTimedOut(_grace);
+            LogStillClosing(_grace);
         }
         catch (PlaywrightException)
         {
@@ -80,38 +60,28 @@ internal sealed partial class SignInBrowser
         }
     }
 
-    // True once the driver, and with it the browser, has stopped.
-    private async Task<bool> StopDriverAsync()
+    // Dispose blocks until the driver has exited, which also ends the browsers it started.
+    private async Task StopDriverAsync()
     {
         if (_playwright is null)
         {
-            return true;
+            return;
         }
 
-        // Dispose blocks until the driver exits, so it runs on its own thread.
-        Task<IPlaywright> playwright = _playwright;
-        Task stopped = Task.Run(async () => (await playwright.ConfigureAwait(false)).Dispose());
         try
         {
-            await stopped.WaitAsync(_grace).ConfigureAwait(false);
-            return true;
+            IPlaywright playwright = await _playwright.ConfigureAwait(false);
+            await Task.Run(playwright.Dispose).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is TimeoutException or PlaywrightException or IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is PlaywrightException or IOException or InvalidOperationException)
         {
-            LogStopFailed(ex, _grace);
+            LogStopFailed(ex);
         }
-
-        IReadOnlyList<IDriverProcess> started = _started ?? _findStarted!();
-        bool[] killed = await Task.WhenAll(started.Select(driver => driver.KillTreeAsync(_grace))).ConfigureAwait(false);
-        return killed.All(exited => exited);
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The sign-in browser did not close within {Grace}; stopping the driver.")]
-    private partial void LogCloseTimedOut(TimeSpan grace);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The sign-in browser did not close within {Grace}; waiting for the Playwright driver to end it.")]
+    private partial void LogStillClosing(TimeSpan grace);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The Playwright driver did not stop within {Grace}; killing it and its browser.")]
-    private partial void LogStopFailed(Exception exception, TimeSpan grace);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "The sign-in browser could not be stopped; the browser profile stays locked until this server exits.")]
-    private partial void LogProfileKept();
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stopping the Playwright driver failed.")]
+    private partial void LogStopFailed(Exception exception);
 }
