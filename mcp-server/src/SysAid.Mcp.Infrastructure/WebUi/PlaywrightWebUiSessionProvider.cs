@@ -18,6 +18,8 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
     // A sign-in page that stays put this long waits for the user; single sign-on passes through it sooner.
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(2);
 
+    private static readonly PlaywrightDriverProcesses DriverProcesses = new();
+
     private readonly SysAidWebUiOptions _options;
     private readonly ILogger<PlaywrightWebUiSessionProvider> _logger;
 
@@ -79,7 +81,8 @@ public sealed partial class PlaywrightWebUiSessionProvider : IWebUiSessionProvid
                 profileLock?.Dispose();
                 _profileGate.Release();
             },
-            SignInBrowser.DefaultCloseGrace,
+            SignInBrowser.DefaultGrace,
+            DriverProcesses,
             _logger);
         try
         {

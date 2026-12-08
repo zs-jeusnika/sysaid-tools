@@ -13,6 +13,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="SysAid.Mcp.Application.UnitTests"/>
+        <InternalsVisibleTo Include="SysAid.Mcp.IntegrationTests"/>
     </ItemGroup>
 
 </Project>
