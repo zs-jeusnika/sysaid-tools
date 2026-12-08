@@ -26,8 +26,11 @@ public sealed partial class WebUiSessionManager : IDisposable
     private readonly ILogger<WebUiSessionManager> _logger;
     private readonly Lock _sync = new();
     private readonly CancellationTokenSource _shutdown = new();
+    private readonly CancellationToken _stopping;
     private WebUiSession? _session;
-    private Task<Result<WebUiSession>>? _silentSignIn;
+
+    // Each sign-in clears its own field when it ends, so a finished one is never handed out again.
+    private Task<SilentAttempt>? _silentSignIn;
     private Task<Result<WebUiSession>>? _interactiveSignIn;
 
     public WebUiSessionManager(
@@ -47,6 +50,7 @@ public sealed partial class WebUiSessionManager : IDisposable
         _options = options.Value;
         _timeProvider = timeProvider;
         _logger = logger;
+        _stopping = _shutdown.Token;
     }
 
     /// <summary>
@@ -54,7 +58,8 @@ public sealed partial class WebUiSessionManager : IDisposable
     /// </summary>
     public async Task<Result<WebUiSession>> GetSessionAsync(CancellationToken cancellationToken)
     {
-        Task<Result<WebUiSession>>? silent;
+        Task<SilentAttempt>? silent = null;
+        Task<Result<WebUiSession>>? interactive = null;
         lock (_sync)
         {
             if (_session is not null)
@@ -62,70 +67,45 @@ public sealed partial class WebUiSessionManager : IDisposable
                 return Result.Success(_session);
             }
 
-            if (_silentSignIn is null && _interactiveSignIn is null)
+            if (_interactiveSignIn is not null)
             {
-                if (_provider.IsFirstUse)
-                {
-                    LogFirstSignIn();
-                    StartInteractiveSignIn();
-                }
-                else
-                {
-                    _silentSignIn = Task.Run(SignInSilentlyAsync, CancellationToken.None);
-                }
+                interactive = _interactiveSignIn;
             }
-
-            silent = _silentSignIn;
+            else if (_silentSignIn is not null)
+            {
+                silent = _silentSignIn;
+            }
+            else if (_provider.IsFirstUse)
+            {
+                LogFirstSignIn();
+                interactive = StartInteractiveSignIn();
+            }
+            else
+            {
+                silent = _silentSignIn = Task.Run(SignInSilentlyAsync, CancellationToken.None);
+            }
         }
 
         if (silent is not null)
         {
-            Result<WebUiSession>? result = await WaitAsync(silent, _options.SilentSignInTimeout, cancellationToken).ConfigureAwait(false);
-            if (result is null)
+            SilentAttempt? attempt = await WaitAsync(silent, _options.SilentSignInTimeout, cancellationToken).ConfigureAwait(false);
+            if (attempt is null)
             {
                 return Result.Failure<WebUiSession>(
                     ErrorResponseCodes.UpstreamUnavailable,
                     "Signing in to SysAid in the background is taking longer than expected; SysAid or the sign-in service may be slow or unreachable. Call the tool again.");
             }
 
-            if (result.IsSuccess || result.Error.Code != ErrorResponseCodes.SignInRequired)
+            if (attempt.Interactive is null)
             {
-                return result;
-            }
-        }
-
-        Task<Result<WebUiSession>>? interactive;
-        lock (_sync)
-        {
-            if (_session is not null)
-            {
-                return Result.Success(_session);
+                return attempt.Result;
             }
 
-            interactive = _interactiveSignIn;
+            interactive = attempt.Interactive;
         }
 
-        if (interactive is null)
-        {
-            return Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, "The SysAid sign-in did not complete. Call the tool again to sign in.");
-        }
-
-        Result<WebUiSession>? completed = await WaitAsync(interactive, _options.SignInWait, cancellationToken).ConfigureAwait(false);
-        if (completed is null)
-        {
-            return Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, CompleteSignIn);
-        }
-
-        // The first call to see the outcome clears it, so a failed sign-in is reported once and the next call starts over.
-        lock (_sync)
-        {
-            if (ReferenceEquals(_interactiveSignIn, interactive))
-            {
-                _interactiveSignIn = null;
-            }
-        }
-
-        return completed;
+        return await WaitAsync(interactive!, _options.SignInWait, cancellationToken).ConfigureAwait(false)
+            ?? Result.Failure<WebUiSession>(ErrorResponseCodes.SignInRequired, CompleteSignIn);
     }
 
     /// <summary>
@@ -148,7 +128,8 @@ public sealed partial class WebUiSessionManager : IDisposable
         _shutdown.Dispose();
     }
 
-    private async Task<Result<WebUiSession>?> WaitAsync(Task<Result<WebUiSession>> signIn, TimeSpan wait, CancellationToken cancellationToken)
+    private async Task<T?> WaitAsync<T>(Task<T> signIn, TimeSpan wait, CancellationToken cancellationToken)
+        where T : class
     {
         try
         {
@@ -161,35 +142,59 @@ public sealed partial class WebUiSessionManager : IDisposable
     }
 
     // Runs on its own task, so _silentSignIn is set before this clears it.
-    private async Task<Result<WebUiSession>> SignInSilentlyAsync()
+    // When the hidden browser saw a sign-in page, the window sign-in it starts is handed to every caller of this attempt.
+    private async Task<SilentAttempt> SignInSilentlyAsync()
     {
-        Result<WebUiSession> result = Result.Failure<WebUiSession>(ErrorResponseCodes.UpstreamUnavailable, "The SysAid sign-in failed.");
+        Result<WebUiSession> result;
         try
         {
-            result = await _provider.SignInSilentlyAsync(_shutdown.Token).ConfigureAwait(false);
-            return result.IsSuccess ? await AcceptAsync(result.Value, _shutdown.Token).ConfigureAwait(false) : result;
+            result = await _provider.SignInSilentlyAsync(_stopping).ConfigureAwait(false);
+            if (result.IsSuccess)
+            {
+                result = await AcceptAsync(result.Value, _stopping).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            lock (_sync)
+            {
+                _silentSignIn = null;
+            }
+
+            throw;
+        }
+
+        lock (_sync)
+        {
+            _silentSignIn = null;
+            if (result.IsFailed && result.Error.Code == ErrorResponseCodes.SignInRequired)
+            {
+                LogInteractiveSignIn();
+                return new SilentAttempt(result, StartInteractiveSignIn());
+            }
+        }
+
+        return new SilentAttempt(result, Interactive: null);
+    }
+
+    private async Task<Result<WebUiSession>> SignInInteractivelyAsync()
+    {
+        try
+        {
+            Result<WebUiSession> result = await _provider.SignInInteractivelyAsync(_stopping).ConfigureAwait(false);
+            return result.IsSuccess ? await AcceptAsync(result.Value, _stopping).ConfigureAwait(false) : result;
         }
         finally
         {
             lock (_sync)
             {
-                _silentSignIn = null;
-                if (result.IsFailed && result.Error.Code == ErrorResponseCodes.SignInRequired)
-                {
-                    LogInteractiveSignIn();
-                    StartInteractiveSignIn();
-                }
+                _interactiveSignIn = null;
             }
         }
     }
 
-    private async Task<Result<WebUiSession>> SignInInteractivelyAsync()
-    {
-        Result<WebUiSession> result = await _provider.SignInInteractivelyAsync(_shutdown.Token).ConfigureAwait(false);
-        return result.IsSuccess ? await AcceptAsync(result.Value, _shutdown.Token).ConfigureAwait(false) : result;
-    }
-
-    private void StartInteractiveSignIn() => _interactiveSignIn = Task.Run(SignInInteractivelyAsync, CancellationToken.None);
+    // Called under _sync; Task.Run makes the sign-in wait for the lock before it can clear the field.
+    private Task<Result<WebUiSession>> StartInteractiveSignIn() => _interactiveSignIn = Task.Run(SignInInteractivelyAsync, CancellationToken.None);
 
     // The session is used only after SysAid confirms it.
     private async Task<Result<WebUiSession>> AcceptAsync(WebUiSession session, CancellationToken cancellationToken)
@@ -246,4 +251,6 @@ public sealed partial class WebUiSessionManager : IDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "SysAid web UI needs an interactive sign-in; opening a browser window.")]
     private partial void LogInteractiveSignIn();
+
+    private sealed record SilentAttempt(Result<WebUiSession> Result, Task<Result<WebUiSession>>? Interactive);
 }

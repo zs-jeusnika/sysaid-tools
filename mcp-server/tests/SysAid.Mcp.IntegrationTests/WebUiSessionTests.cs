@@ -113,6 +113,30 @@ public sealed class WebUiSessionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task InteractiveFinishedAfterCallerGaveUpThenExpired_ExpectSilentRenewal()
+    {
+        _browser.ClearSilent().SilentlyReturn(FakeWebUiSessionProvider.SignInRequired()).SilentlyReturn("SESSION=renewed");
+        _server.Respond("GET", "category/dictionary", 200, Categories)
+            .Respond("GET", "category/dictionary", 401)
+            .Respond("GET", "category/dictionary", 200, Categories);
+
+        Result<EntityDto> pending = await Mediator.Send(new GetCategoriesQuery());
+        _browser.Interactive.SetResult(Result.Success(new WebUiSession("SESSION=interactive")));
+        await WaitUntilAsync(() => _server.RequestsTo("GET", "authentication/isAuthenticated").Length == 1);
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        Result<EntityDto> signedIn = await Mediator.Send(new GetCategoriesQuery());
+        Result<EntityDto> renewed = await Mediator.Send(new GetCategoriesQuery());
+
+        Assert.Equal(ErrorResponseCodes.SignInRequired, pending.Error?.Code);
+        Assert.True(signedIn.IsSuccess);
+        Assert.True(renewed.IsSuccess);
+        Assert.Equal(1, _browser.InteractiveCalls);
+        Assert.Equal(
+            ["SESSION=interactive", "SESSION=interactive", "SESSION=renewed"],
+            _server.RequestsTo("GET", "category/dictionary").Select(request => request.Cookie));
+    }
+
+    [Fact]
     public async Task ExpiredThenInteractiveNeeded_ExpectSignInRequired()
     {
         _browser.ClearSilent().SilentlyReturn("SESSION=first").SilentlyReturn(FakeWebUiSessionProvider.SignInRequired());
@@ -241,5 +265,14 @@ public sealed class WebUiSessionTests : IAsyncLifetime
 
         Assert.Equal(ErrorResponseCodes.BrowserUnavailable, result.Error?.Code);
         Assert.Equal(0, _browser.InteractiveCalls);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!condition())
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
     }
 }
