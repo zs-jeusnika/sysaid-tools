@@ -9,6 +9,15 @@ public sealed class SysAidWebUiOptions : IValidatableObject
 {
     public const string SectionName = "SysAid:WebUi";
 
+    // Microsoft Entra ID sign-in hosts; other identity providers are added through SignInPages.
+    private static readonly Uri[] EntraSignInPages =
+    [
+        new("https://login.microsoftonline.com/"),
+        new("https://login.microsoft.com/"),
+        new("https://login.live.com/"),
+        new("https://login.windows.net/"),
+    ];
+
     /// <summary>The tenant origin, e.g. <c>https://&lt;tenant&gt;.sysaidit.com</c>.</summary>
     [Required]
     public Uri? Origin { get; set; }
@@ -36,7 +45,25 @@ public sealed class SysAidWebUiOptions : IValidatableObject
     [Range(typeof(TimeSpan), "00:00:01", "01:00:00")]
     public TimeSpan SignInTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// Extra sign-in page URL prefixes, e.g. an ADFS or Okta sign-in URL. Microsoft Entra ID and SysAid's own sign-in page are built in.
+    /// The hidden browser asks for a window when it stays on one of these pages.
+    /// </summary>
+    public List<Uri> SignInPages { get; set; } = [];
+
     public Uri ResolveBaseUrl() => new(Origin!, "/spaces/api/");
+
+    /// <summary>Whether <paramref name="url"/> is a page where the user signs in.</summary>
+    public bool IsSignInPage(Uri url)
+    {
+        IEnumerable<Uri> pages = EntraSignInPages.Concat(SignInPages);
+        if (Origin is not null)
+        {
+            pages = pages.Append(new Uri(Origin, "/Login.jsp"));
+        }
+
+        return pages.Any(page => IsUnder(url, page));
+    }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -51,6 +78,11 @@ public sealed class SysAidWebUiOptions : IValidatableObject
         {
             yield return new ValidationResult("SysAid:WebUi:ProfileDirectory must be an absolute path.", [nameof(ProfileDirectory)]);
         }
+
+        if (SignInPages.Any(page => !IsSecure(page)))
+        {
+            yield return new ValidationResult("SysAid:WebUi:SignInPages must be absolute https URLs.", [nameof(SignInPages)]);
+        }
     }
 
     public override string ToString() => $"SysAid web UI at '{Origin}'";
@@ -60,8 +92,16 @@ public sealed class SysAidWebUiOptions : IValidatableObject
 
     // Session cookies must not travel in clear text; plain http is accepted for loopback only (local test servers).
     private static bool IsValidOrigin(Uri origin)
-        => origin.IsAbsoluteUri
-            && (origin.Scheme == Uri.UriSchemeHttps || (origin.Scheme == Uri.UriSchemeHttp && origin.IsLoopback))
-            && origin.AbsolutePath == "/"
-            && string.IsNullOrEmpty(origin.Query);
+        => IsSecure(origin) && origin.AbsolutePath == "/" && string.IsNullOrEmpty(origin.Query);
+
+    private static bool IsSecure(Uri url)
+        => url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttps || (url.Scheme == Uri.UriSchemeHttp && url.IsLoopback));
+
+    private static bool IsUnder(Uri url, Uri page)
+        => url.IsAbsoluteUri
+            && page.IsAbsoluteUri
+            && url.Scheme == page.Scheme
+            && string.Equals(url.Host, page.Host, StringComparison.OrdinalIgnoreCase)
+            && url.Port == page.Port
+            && url.AbsolutePath.StartsWith(page.AbsolutePath, StringComparison.OrdinalIgnoreCase);
 }

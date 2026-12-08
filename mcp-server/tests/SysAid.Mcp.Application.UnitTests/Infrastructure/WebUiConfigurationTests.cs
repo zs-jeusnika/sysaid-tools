@@ -44,6 +44,42 @@ public sealed class WebUiConfigurationTests
         Assert.False(IsValid(new SysAidWebUiOptions { Origin = new Uri("https://tenant.example.com"), ProfileDirectory = "profile" }));
     }
 
+    [Theory]
+    [InlineData("https://login.microsoftonline.com/tenant-id/saml2", true)]
+    [InlineData("https://LOGIN.live.com/login.srf", true)]
+    [InlineData("https://tenant.example.com/Login.jsp?x=1", true)]
+    [InlineData("https://idp.example.com/adfs/ls/?SAMLRequest=x", true)]
+    [InlineData("https://idp.example.com/other", false)]
+    [InlineData("http://login.microsoftonline.com/", false)]
+    [InlineData("https://tenant.example.com/spaces/home", false)]
+    [InlineData("https://login.microsoftonline.com.example.com/", false)]
+    public void IsSignInPage_ExpectEntraSysAidAndConfiguredPagesOnly(string url, bool expected)
+    {
+        var options = new SysAidWebUiOptions
+        {
+            Origin = new Uri("https://tenant.example.com"),
+            SignInPages = [new Uri("https://idp.example.com/adfs/")],
+        };
+
+        Assert.Equal(expected, options.IsSignInPage(new Uri(url)));
+    }
+
+    [Theory]
+    [InlineData("https://idp.example.com/adfs/", true)]
+    [InlineData("http://localhost:5000/idp/", true)]
+    [InlineData("http://idp.example.com/adfs/", false)]
+    [InlineData("/adfs/", false)]
+    public void ValidateOptions_ExpectOnlyHttpsOrLoopbackSignInPages(string page, bool valid)
+    {
+        var options = new SysAidWebUiOptions
+        {
+            Origin = new Uri("https://tenant.example.com"),
+            SignInPages = [new Uri(page, UriKind.RelativeOrAbsolute)],
+        };
+
+        Assert.Equal(valid, IsValid(options));
+    }
+
     [Fact]
     public void Html_ExpectEscapedParagraphWithLineBreaks()
     {
