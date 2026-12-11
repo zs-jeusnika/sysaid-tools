@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\SysAid.Mcp.Contracts\SysAid.Mcp.Contracts.csproj"/>
+    </ItemGroup>
+
+</Project>
