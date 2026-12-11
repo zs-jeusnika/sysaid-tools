@@ -1,0 +1,37 @@
+info:
+  name: Get Ticket Attachments
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/attachments/?resource_type=SR&resource_id=&limit=null&distinct=true"
+  params:
+    - name: resource_type
+      value: "SR"
+      type: query
+      description: "Always `SR` for tickets."
+    - name: resource_id
+      value: ""
+      type: query
+      description: "The ticket ID."
+    - name: limit
+      value: "null"
+      type: query
+      description: "`null` returns all."
+    - name: distinct
+      value: "true"
+      type: query
+      description: ""
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get Ticket Attachments
+
+  Returns the attachments of a ticket.

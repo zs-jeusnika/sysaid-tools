@@ -1,0 +1,9 @@
+info:
+  name: Users
+  type: folder
+  seq: 7
+
+docs:
+  content: |-
+    Find users and agents. User names have the format `DOMAIN\user`.
+  type: text/markdown

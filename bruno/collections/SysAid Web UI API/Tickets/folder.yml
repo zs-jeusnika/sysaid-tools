@@ -1,0 +1,9 @@
+info:
+  name: Tickets
+  type: folder
+  seq: 3
+
+docs:
+  content: |-
+    Search, read, create and update tickets (service records). All ticket types use the same endpoints.
+  type: text/markdown

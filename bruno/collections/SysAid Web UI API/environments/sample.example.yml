@@ -1,0 +1,8 @@
+name: sample.example
+variables:
+  - name: accountId
+    value: ""
+  - name: baseUrl
+    value: https://{{accountId}}.sysaidit.com/spaces/api
+  - secret: true
+    name: sessionCookie

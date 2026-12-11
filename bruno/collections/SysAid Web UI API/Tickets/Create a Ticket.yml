@@ -1,0 +1,61 @@
+info:
+  name: Create a Ticket
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sr"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "ticketTemplateId": 0,
+        "type": "incident",
+        "srType": 1,
+        "title": "Example ticket",
+        "richTextFields": [
+          {
+            "referencedEntityTableName": "SERVICE_REQ",
+            "columnName": "description",
+            "jsonContent": "{\"text\": \"<p dir=\\\"ltr\\\">Example description</p>\", \"attachments\": [], \"inlineImages\": []}"
+          }
+        ],
+        "requestUser": "DOMAIN\\user",
+        "primaryCategory": 0,
+        "secondaryCategory": 0,
+        "thirdLevelCategory": 0,
+        "assignedGroup": "<group name>",
+        "assignee": "DOMAIN\\user",
+        "status": "1",
+        "priority": 5,
+        "urgency": "5",
+        "impact": "4",
+        "location": 0,
+        "assetId": null,
+        "ciId": 0,
+        "agreement": 0,
+        "source": 1,
+        "customColumnsFields": {},
+        "autoPopulatedTicket": false
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Create a Ticket
+
+  Returns `{ "sr": { "id": ... } }`.
+
+  - `ticketTemplateId`: from "Get the Default Ticket Template".
+  - Category ids (all three levels) are required; see "Get Category Tree".
+  - Without `assignedGroup` the template picks a group, which can leave you unable to edit the ticket.
+  - Only Incident creation was captured; Request and Change are untested.

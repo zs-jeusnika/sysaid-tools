@@ -1,0 +1,20 @@
+info:
+  name: Get Saved Queue Views
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/queueviews"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get Saved Queue Views
+
+  Each view has `name` and `columnsConfig.{columnConfiguration, filters, sorts}`, which can be passed straight to "Search Tickets".

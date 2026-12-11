@@ -1,0 +1,29 @@
+info:
+  name: Get the Default Ticket Template
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/sr/:type/default_ticket_template?source=ticket"
+  params:
+    - name: type
+      value: "incident"
+      type: path
+      description: "`incident`, `request`, `change` or `problem`."
+    - name: source
+      value: "ticket"
+      type: query
+      description: "Always `ticket`."
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get the Default Ticket Template
+
+  Returns the default template of a ticket type; use its `id` as `ticketTemplateId` when creating a ticket.

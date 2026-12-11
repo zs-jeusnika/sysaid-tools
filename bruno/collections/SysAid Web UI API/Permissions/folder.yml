@@ -1,0 +1,9 @@
+info:
+  name: Permissions
+  type: folder
+  seq: 2
+
+docs:
+  content: |-
+    Check what the signed-in user may do with a ticket. Call `edit` before any write.
+  type: text/markdown

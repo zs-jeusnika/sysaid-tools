@@ -1,0 +1,20 @@
+info:
+  name: Get Status Settings
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/status_settings"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get Status Settings
+
+  Returns the status automation settings.

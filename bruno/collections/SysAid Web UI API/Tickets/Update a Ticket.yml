@@ -1,0 +1,34 @@
+info:
+  name: Update a Ticket
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/sr"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "id": 0,
+        "requestParams": {
+          "status": 5
+        }
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Update a Ticket
+
+  Send only the changed fields in `requestParams`, keyed by field name. Verified: `status` (status id) and `description` (HTML). Untested: `assignedGroup` (group name) and `assignee` (`DOMAIN\user` or `"none"`).
+
+  Take the edit lock first (see "Ticket Locks"). A wrong body shape returns 400. Response: `numOfFieldsChanged`, the updated `sr` and `newAuditLogRecords`.

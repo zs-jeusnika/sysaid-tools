@@ -6,6 +6,8 @@ info:
 collections:
   - name: "SysAid API"
     path: "collections/SysAid API"
+  - name: "SysAid Web UI API"
+    path: "collections/SysAid Web UI API"
 
 specs:
 

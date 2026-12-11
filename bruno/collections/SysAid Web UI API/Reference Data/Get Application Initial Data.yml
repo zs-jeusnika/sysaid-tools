@@ -1,0 +1,20 @@
+info:
+  name: Get Application Initial Data
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/application/initial_data"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get Application Initial Data
+
+  Bootstrap data of the UI: groups, menus and general settings.

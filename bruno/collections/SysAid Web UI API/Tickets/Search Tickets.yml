@@ -1,0 +1,106 @@
+info:
+  name: Search Tickets
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/sr/_search"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "from": 0,
+        "limit": 25,
+        "columnConfiguration": [
+          {
+            "fieldName": "id",
+            "id": 2,
+            "customColumn": false,
+            "ticketTemplateFieldType": {
+              "id": 3,
+              "typeName": "number"
+            }
+          },
+          {
+            "fieldName": "status",
+            "id": 8,
+            "sysaidEntity": "customValues",
+            "customColumn": false,
+            "ticketTemplateFieldType": {
+              "id": 6,
+              "typeName": "select"
+            }
+          },
+          {
+            "fieldName": "title",
+            "id": 57,
+            "customColumn": false,
+            "ticketTemplateFieldType": {
+              "id": 1,
+              "typeName": "text"
+            }
+          },
+          {
+            "fieldName": "assignedGroup",
+            "id": 63,
+            "customColumn": false,
+            "ticketTemplateFieldType": {
+              "id": 6,
+              "typeName": "select"
+            }
+          },
+          {
+            "fieldName": "assignee",
+            "id": 62,
+            "customColumn": false,
+            "ticketTemplateFieldType": {
+              "id": 6,
+              "typeName": "select"
+            }
+          }
+        ],
+        "sorts": [
+          {
+            "colId": "id",
+            "sort": "desc",
+            "sortIndex": 0
+          }
+        ],
+        "filters": [
+          {
+            "type": "search",
+            "values": [
+              "vpn"
+            ]
+          }
+        ]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Search Tickets
+
+  `columnConfiguration` is required (omitting it returns 500) and decides which fields each row returns. "Get Saved Queue Views" returns ready-made `columnConfiguration`, `filters` and `sorts`.
+
+  Filters are AND-ed. Set filters need `"fieldType": {"id": 6, "typeName": "set"}`:
+
+  - Free text: `{"type":"search","values":["vpn"]}`
+  - ID prefix: `{"field":"id","type":"startsWith","values":["123"]}`
+  - Assignee: `{"type":"equals","field":"assignee","fieldType":{"id":6,"typeName":"set"},"values":["DOMAIN\\user"],"customColumn":false}` (`"none"` = unassigned)
+  - Group by name: same with `"field":"assignedGroup"`
+  - My groups: `{"type":"dynamicUser","field":"assignedGroup","fieldType":{"id":6,"typeName":"set"},"values":["logged_in_user_groups"],"customColumn":false}`
+  - Status ids: `{"type":"equals","field":"status","fieldType":{"id":6,"typeName":"set"},"values":["1","5"],"customColumn":false}`
+  - Any active status: `{"type":"equals","field":"status","fieldType":{"id":6,"typeName":"select"},"valueClasses":["0"],"values":[],"customColumn":false}` (`1` = closed)
+  - Ticket type: `{"field":"srType","type":"equals","values":["10"]}`
+
+  Response: `serviceRequests` holds one array of cells per ticket in column order; each cell has `field`, `value` and `valueCaption`. Also `count`, `countTotal` and `srTypeFilterCounter`.

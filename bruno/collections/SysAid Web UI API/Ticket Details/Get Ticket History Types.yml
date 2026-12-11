@@ -1,0 +1,25 @@
+info:
+  name: Get Ticket History Types
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/journeyAuditLog/types/:srId"
+  params:
+    - name: srId
+      value: ""
+      type: path
+      description: "The ticket (service record) ID."
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  # Get Ticket History Types
+
+  Returns the history ("Journey" tab) entry types of a ticket.
